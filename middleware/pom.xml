@@ -41,7 +41,7 @@
              VM Azure, CI). Dependabot propose chaque correctif (42.0.x) ; la CI provisionne ce
              serveur, le démarre et le teste, puis le CD le déploie. -->
         <version.wildfly>42.0.0.Final</version.wildfly>
-        <version.postgresql>42.7.7</version.postgresql>
+        <version.postgresql>42.7.15</version.postgresql>
     </properties>
 
     <dependencyManagement>
