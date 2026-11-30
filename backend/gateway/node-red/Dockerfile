@@ -7,7 +7,7 @@
 #  Rôle      : passerelle Node-RED (Raspberry Pi simulé). Contexte de build : backend/gateway/
 #              (flux, réglages et registre des stations copiés dans /gateway).
 # =============================================================================
-FROM nodered/node-red:4.1.16-22
+FROM nodered/node-red:4.1.18-22
 COPY --chown=node-red:node-red node-red/flows.json node-red/settings.js /gateway/node-red/
 COPY --chown=node-red:node-red stations.json /gateway/
 ENV TZ=UTC GATEWAY_DIR=/gateway NODE_RED_USER_DIR=/data
