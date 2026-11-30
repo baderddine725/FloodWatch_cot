@@ -36,7 +36,7 @@
         <maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>
         <maven.surefire.plugin.version>3.5.2</maven.surefire.plugin.version>
         <maven.war.plugin.version>3.4.0</maven.war.plugin.version>
-        <maven.dependency.plugin.version>3.9.0</maven.dependency.plugin.version>
+        <maven.dependency.plugin.version>3.11.0</maven.dependency.plugin.version>
         <!-- Version du serveur d'applications : SEULE source de vérité (image Docker locale,
              VM Azure, CI). Dependabot propose chaque correctif (42.0.x) ; la CI provisionne ce
              serveur, le démarre et le teste, puis le CD le déploie. -->
