@@ -2,4 +2,4 @@
 # Celles de l'apprentissage (versions figées) + l'accès PostgreSQL et le client MLflow (sans le serveur).
 -r requirements.txt
 psycopg[binary]==3.3.9
-mlflow-skinny==3.16.1
+mlflow-skinny==3.18.0
