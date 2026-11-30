@@ -1,61 +1,84 @@
 # Déploiement
 
-## 0. Hébergement public gratuit : Oracle Cloud « Always Free » + DuckDNS
+## 0. Hébergement public : VM Azure, sans Docker ni Nginx
 
-La pile complète (WildFly et les deux PWA, PostgreSQL, brokers, passerelle et stations simulées,
-cycle MLOps) demande environ 2 Go de mémoire : les VM gratuites de 1 Go (AWS, Google) ne suffisent
-pas. Oracle offre **gratuitement et sans limite de durée** une VM ARM jusqu'à 4 cœurs et 24 Go ;
-toutes les images de la pile existent en ARM64. DuckDNS fournit un nom gratuit dont **tous les
-sous-noms** (`www.`, `admin.`, `api.`, `iam.`) pointent vers la VM, et Let's Encrypt les certificats
-reconnus par les smartphones (indispensables pour installer la PWA et recevoir les notifications).
+En production, **aucun conteneur et aucun proxy** : chaque composant est un service `systemd` de la
+VM, et **WildFly termine lui-même le TLS** (ports 80 et 443, `middleware/wildfly/add-tls.cli`).
+Docker Compose ne sert plus qu'au développement local (§ 1).
+
+| Service systemd | Rôle | Écoute |
+|---|---|---|
+| `floodwatch-wildfly` | API, IAM, WebSocket, les deux PWA, TLS | **80, 443** |
+| `postgresql` | base de données | 127.0.0.1:5432 |
+| `floodwatch-mqtt-cloud` | broker Cloud (comptes, ACL, TLS 1.3, AC privée) | **8883**, 127.0.0.1:1883 |
+| `floodwatch-mqtt-local` | broker de la passerelle simulée | 127.0.0.1:1884 |
+| `floodwatch-node-red` | passerelle fog | 127.0.0.1:1880 |
+| `floodwatch-simulator` | stations simulées | — |
+| `floodwatch-mlflow` / `floodwatch-trainer` | cycle MLOps | 127.0.0.1:5000 |
+
+**Version du serveur.** WildFly n'est plus une image Docker : le module Maven `middleware/server`
+télécharge la distribution officielle de Maven Central à la version `version.wildfly` du pom
+parent (seule source de vérité), y dépose `api-1.0.war` et le pilote JDBC. Migrer vers un correctif
+(42.0.0 → 42.0.2) revient à changer cette ligne — ce que Dependabot fait seul (`.github/dependabot.yml`).
 
 **Dans les consoles (une fois) :**
 
-1. `duckdns.org` : se connecter (GitHub), créer un nom, p. ex. `floodwatch-cot` ; garder le **jeton**
-   pour soi (il ne va jamais dans le dépôt).
-2. Oracle Cloud → *Compute → Instances → Create instance* :
-   image **Ubuntu 24.04** ; forme **VM.Standard.A1.Flex** (Ampere, ARM), 2 OCPU / 12 Go suffisent
-   (« Out of capacity » : réessayer plus tard ou changer de domaine de disponibilité) ; ajouter sa
-   clé SSH publique ; noter l'**IP publique**.
-3. *Networking → Virtual Cloud Networks → (VCN) → Security Lists → Default* → *Add Ingress Rules* :
-   source `0.0.0.0/0`, TCP, ports de destination **80, 443, 8883** (22 est déjà ouvert).
+1. `duckdns.org` : créer un nom, p. ex. `floodwatch-cot`, et garder le **jeton** (jamais dans le dépôt).
+   DuckDNS fait pointer **tous les sous-noms** (`www.`, `admin.`, `api.`, `iam.`, `mqtt.`) vers la VM.
+2. Portail Azure → *Machines virtuelles → Créer* : image **Ubuntu Server 24.04 LTS**, 2 vCPU et
+   **4 Gio au moins** (`B2als_v2`, `B2as_v2`, `B2s`…), authentification par **clé SSH**, ports
+   entrants **22, 80, 443** ; puis *Mise en réseau → Ajouter une règle de port d'entrée* : **TCP 8883** ;
+   et *Adresse IP publique → Configuration* : **Statique**.
 
-**Sur la VM** (`ssh ubuntu@<ip-publique>`) :
+**Sur la VM** (`ssh -i <clé.pem> azureuser@<ip-publique>`) :
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/baderddine725/FloodWatch_cot/main/backend/deploy/scripts/deploy-cloud.sh
-bash deploy-cloud.sh floodwatch-cot.duckdns.org vous@exemple.tn      # le jeton DuckDNS est demandé
+curl -fsSLO https://raw.githubusercontent.com/baderddine725/FloodWatch_cot/main/backend/deploy/azure/install.sh
+bash install.sh floodwatch-cot.duckdns.org vous@exemple.tn      # le jeton DuckDNS est demandé
 ```
 
-Le script (rejouable) ouvre le pare-feu de la VM, installe Docker, clone le dépôt, génère les
-secrets (`backend/deploy/.env`, mode 600), relie le nom DuckDNS à l'IP (puis toutes les 5 min),
-démarre la pile avec les profils `iot` et `ml`, obtient le certificat Let's Encrypt des cinq noms
-web et programme son renouvellement quotidien (`scripts/renew-web-cert.sh`). Résultat :
+Le script (`backend/deploy/azure/install.sh`, rejouable) :
+
+1. ajoute 2 Gio de swap et installe les paquets Ubuntu (Java 21, Maven, PostgreSQL, Mosquitto,
+   Node.js, Python, certbot) ;
+2. crée le compte de service `floodwatch`, clone le dépôt dans `/opt/floodwatch/src` ;
+3. génère les secrets dans `/etc/floodwatch/floodwatch.env` (root:floodwatch, 640), gardés d'une
+   exécution à l'autre ; crée le rôle et la base PostgreSQL ;
+4. crée l'AC privée du broker MQTT (`/etc/floodwatch/tls/ca.crt`, à copier sur les passerelles) ;
+5. installe les environnements Python (simulateur, MLOps, MLflow) et Node-RED, puis les services ;
+6. construit la version du middleware (`azure/build-release.sh` : Maven, WildFly, WAR, PWA) et
+   l'installe (`azure/deploy-release.sh` : configuration jboss-cli pour le domaine, bascule
+   atomique, contrôle de santé, **retour arrière automatique** en cas d'échec) ;
+7. relie le nom DuckDNS à l'IP (puis toutes les 5 min) et obtient le certificat **Let's Encrypt**
+   des cinq noms web ; WildFly sert le défi ACME sur le port 80. `certbot.timer` le renouvelle ;
+   `azure/cert-hook.sh` le recharge dans WildFly **à chaud** (Elytron `key-store:load`) ;
+8. active le pare-feu de la VM (22, 80, 443, 8883).
 
 | Adresse | Contenu |
 |---|---|
 | `https://www.floodwatch-cot.duckdns.org/` | espace citoyen (PWA installable) |
-| `https://admin.floodwatch-cot.duckdns.org/` | espace de pilotage (comptes `ADMIN_*` / `OPERATOR_*` du `.env`) |
+| `https://admin.floodwatch-cot.duckdns.org/` | espace de pilotage (`sudo grep ^ADMIN_PASSWORD /etc/floodwatch/floodwatch.env`) |
 | `https://api.floodwatch-cot.duckdns.org/api/health` | état de l'API |
-| `mqtts://floodwatch-cot.duckdns.org:8883` | broker des passerelles réelles (AC privée `certs/ca.crt`) |
+| `mqtts://floodwatch-cot.duckdns.org:8883` | broker des passerelles réelles (AC privée) |
 
-**Ce qui n'est PAS exposé** : Node-RED (1880), le broker local (1883), MLflow (5000) et le DNS de la
-pile n'écoutent que sur `127.0.0.1` de la VM ; on y accède par tunnel SSH :
-`ssh -L 1880:localhost:1880 -L 5000:localhost:5000 ubuntu@<ip>`, puis `http://localhost:5000`.
-Le certificat web est celui de Let's Encrypt ; le broker MQTT garde l'AC privée, que les passerelles
-vérifient.
+**Exploitation :** `systemctl list-units 'floodwatch-*'`, `journalctl -u floodwatch-wildfly -f`,
+journaux d'accès dans `/var/log/floodwatch/wildfly/`. MLflow et Node-RED par tunnel SSH :
+`ssh -L 5000:127.0.0.1:5000 -L 1880:127.0.0.1:1880 azureuser@<ip>`.
 
-Mise à jour après un `git push` sur `main` : `~/FloodWatch_cot/backend/deploy/scripts/update.sh`
-(les profils viennent de `COMPOSE_PROFILES` dans `.env`).
+**Essai local du script** (sans VM) : dans un conteneur Ubuntu 24.04 avec systemd,
+`LOCAL_SRC=<copie du dépôt> PUBLIC=0 bash install.sh <nom> <courriel>` installe tout sauf DuckDNS,
+Let's Encrypt et le pare-feu.
 
-## 1. Cloud (VM IaaS Ubuntu 22.04/24.04)
+## 1. Développement local (Docker Compose)
 
 Prérequis : ports 80, 443, 8883 ouverts et 53 (UDP/TCP) si la VM doit servir le DNS du domaine.
 
 Depuis la version 2.0, **WildFly 42 sert aussi les deux front-ends** (hôtes virtuels Undertow) et le
 déploiement expose quatre noms DNS d'un même domaine : `www.`, `admin.`, `api.`, `iam.` (plus
-`mqtt.` pour le broker). Nginx se limite à la terminaison TLS et relaie vers WildFly en conservant
-l'en-tête `Host`, qui est la clé du routage.
+`mqtt.` pour le broker). Depuis la version 3.0, **plus de Nginx** : WildFly écoute lui-même sur 80
+(redirection vers HTTPS) et 443 (certificat de l'AC privée, `certs/server.p12`), et l'en-tête `Host`
+choisit l'hôte virtuel. Le conteneur `api` est construit à partir du même serveur provisionné par
+Maven que la VM Azure.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/baderddine725/FloodWatch_cot/main/backend/deploy/scripts/install-vm.sh \
@@ -90,20 +113,11 @@ Le service `dns` (CoreDNS, `backend/deploy/coredns/Corefile`) fait pointer **tou
 
 Mise à jour (déploiement exclusivement depuis GitHub) : `backend/deploy/scripts/update.sh` (`git pull` + reconstruction).
 
-### Certificat reconnu par les smartphones (recommandé)
+### Certificat reconnu par les smartphones
 
-Les PWA (installation, Service Worker, Web Push) exigent un HTTPS de confiance.
-
-```bash
-cd backend/deploy && mkdir -p certbot
-docker run --rm -v "$PWD/certbot:/var/www/certbot" -v "$PWD/letsencrypt:/etc/letsencrypt" certbot/certbot \
-  certonly --webroot -w /var/www/certbot -d floodwatch.example.tn --agree-tos -m vous@exemple.tn -n
-cp letsencrypt/live/floodwatch.example.tn/fullchain.pem certs/server.crt
-cp letsencrypt/live/floodwatch.example.tn/privkey.pem  certs/server.key
-docker compose restart nginx mosquitto
-```
-
-Avec un certificat Let's Encrypt, les passerelles peuvent utiliser `/etc/ssl/certs/ca-certificates.crt` comme CA.
+Les PWA (installation, Service Worker, Web Push) exigent un HTTPS de confiance : c'est le rôle du
+déploiement public (§ 0, Let's Encrypt). En local, importer `backend/deploy/certs/ca.crt` dans le
+magasin de confiance du poste suffit au navigateur.
 
 ### Vérifications
 

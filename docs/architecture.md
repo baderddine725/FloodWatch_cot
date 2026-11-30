@@ -6,7 +6,7 @@
 |---|---|---|
 | Station ESP32 (×N) | `firmware/` (Arduino, PubSubClient, ArduinoJson) | mesure, actionneurs, règle de sécurité locale, LWT |
 | Passerelle Raspberry Pi | Mosquitto 2 + Node-RED 4 (`backend/gateway/`) | broker local authentifié, validation/filtrage, détection de station muette, pont TLS |
-| VM Cloud IaaS | Docker Compose (`backend/deploy/`) | Mosquitto Cloud (8883), WildFly 42 (Jakarta EE 11 : middleware **et** front-ends), PostgreSQL 16, Nginx (terminaison TLS), CoreDNS (domaine local) |
+| VM Cloud IaaS | Docker Compose (`backend/deploy/`) | Mosquitto Cloud (8883), WildFly 42 (Jakarta EE 11 : middleware **et** front-ends), PostgreSQL 16, CoreDNS (domaine local) ; en production (VM Azure) les mêmes composants en services systemd, sans Docker (`backend/deploy/azure/`) |
 | Smartphone / navigateur | front-office (`www.<domaine>`), back-office (`admin.<domaine>`) | HTTPS (REST sur `api.<domaine>`), WSS (temps réel), Web Push |
 
 ## Découpage du middleware (`middleware/`)
@@ -82,7 +82,8 @@ Schéma créé/mis à jour par Hibernate 7 (`hbm2ddl=update`). Identifiants UUID
 ## Exposition HTTP : quatre noms DNS, un serveur d'applications
 
 WildFly (Undertow) assure le **routage par nom d'hôte** et sert lui-même les fichiers des
-deux front-ends ; Nginx n'est plus qu'un terminateur TLS. Les hôtes virtuels sont créés par
+deux front-ends, et **termine lui-même le TLS** (Elytron, `add-tls.cli`) : il n'y a plus de proxy
+devant lui. Les hôtes virtuels sont créés par
 `middleware/wildfly/add-host.cli` (contenu statique) et `add-api.cli` (application WAR), tous
 deux paramétrés par les fichiers `middleware/wildfly/hosts/*.properties`.
 
@@ -108,8 +109,8 @@ Bearer (aucun cookie), ce qui évite toute dépendance aux cookies tiers.
 
 - JWT HS256 (secret `JWT_SECRET`), rôles `CITIZEN`, `OPERATOR`, `ADMIN` vérifiés par filtre JAX-RS ;
   mots de passe PBKDF2-HMAC-SHA256 (210 000 itérations).
-- TLS : Nginx termine le HTTPS/WSS et relaie en clair vers WildFly sur le réseau Docker privé
-  (en-tête `Host` conservé, `X-Forwarded-Proto`/`-Port` renseignés) ; Mosquitto 8883 ;
+- TLS : WildFly termine le HTTPS/WSS (listener Undertow sur 443, magasin PKCS12 Elytron rechargé
+  à chaud après chaque renouvellement Let's Encrypt), HTTP 80 redirigé, HSTS ; Mosquitto 8883 ;
   broker local en WPA2 avec ACL par station.
 - En-têtes de sécurité (HSTS, `nosniff`, `Referrer-Policy`) et CORS : filtres Undertow posés par
   hôte virtuel (`middleware/wildfly/configure.cli`), source unique pour les quatre noms DNS.

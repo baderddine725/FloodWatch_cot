@@ -1,0 +1,18 @@
+# FloodWatch – broker local de la passerelle simulée (127.0.0.1:1884)
+# Fichier : backend/deploy/azure/systemd/floodwatch-mqtt-local.service – installé par backend/deploy/azure/install.sh
+# Configuration et secrets : /etc/floodwatch/floodwatch.env (root:floodwatch, 640)
+[Unit]
+Description=FloodWatch broker MQTT local (passerelle)
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/floodwatch/floodwatch.env
+Environment=MQTT_DATA_DIR=/var/lib/floodwatch/mqtt-local
+Environment=CONF_DIR=/opt/floodwatch/src/backend/gateway/mosquitto
+Environment=MQTT_CONF_FILE=/opt/floodwatch/src/backend/deploy/azure/mosquitto-local.conf
+ExecStart=/bin/sh /opt/floodwatch/src/backend/gateway/mosquitto/docker-entrypoint.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

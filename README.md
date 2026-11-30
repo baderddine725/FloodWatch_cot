@@ -29,7 +29,6 @@ flowchart LR
       APIH[api-host<br/>api-1.0.war<br/>REST + WebSocket<br/>alias iam-host]
     end
     DB[(PostgreSQL 16)]
-    NGX[Nginx<br/>terminaison TLS<br/>relais Host]
     DNS[CoreDNS<br/>domaine local]
   end
   ST1 & ST2 -- Wi-Fi WPA2 / MQTT --> MQL
@@ -37,11 +36,8 @@ flowchart LR
   MQL -- pont MQTT/TLS --> MQC
   MQC <--> APIH
   APIH --> DB
-  NGX --> WWW
-  NGX --> ADM
-  NGX --> APIH
-  CIT[Navigateur citoyen<br/>www.domaine] -- HTTPS / WSS / Web Push --> NGX
-  PIL[Navigateur opérateur<br/>admin.domaine] -- HTTPS / WSS / Web Push --> NGX
+  CIT[Navigateur citoyen<br/>www.domaine] -- HTTPS / WSS / Web Push<br/>TLS terminé par WildFly --> WF
+  PIL[Navigateur opérateur<br/>admin.domaine] -- HTTPS / WSS / Web Push --> WF
   CIT & PIL -. résolution DNS .-> DNS
 ```
 
@@ -54,7 +50,7 @@ flowchart LR
 | `backend/gateway/` | Mosquitto local + pont TLS, flux Node-RED, script d'installation Raspberry Pi | Amine |
 | `backend/simulator/` | Simulateur Python de stations (démos sans matériel) | Amine |
 | `frontend/` | `frontoffice/` (espace citoyen), `backoffice/` (espace pilotage), `shared/` (code commun aux deux) + mode démonstration hors serveur | Ahmed |
-| `backend/deploy/` | `docker-compose.yml`, Nginx (TLS), CoreDNS (domaine local), Mosquitto Cloud, certificats, scripts VM | Amine |
+| `backend/deploy/` | `docker-compose.yml` (développement local), CoreDNS (domaine local), Mosquitto Cloud, certificats ; `azure/` : installation native de la VM (systemd), versions et retour arrière | Amine, Bader |
 | `backend/postman/` | Collection de tests REST (30 requêtes, 46 assertions) + environnements | Amine |
 | `docs/` | Architecture, intelligence distribuée (`ml-architecture.md`), topics MQTT, OpenAPI, déploiement, manuels, corrections du code de départ | tous |
 
@@ -69,7 +65,7 @@ sudo ./scripts/dns-hosts.sh floodwatch.local 127.0.0.1   # Windows : .\scripts\d
 ```
 
 Quatre noms DNS, un seul serveur d'applications : WildFly sert les deux front-ends
-(hôtes virtuels Undertow) **et** le middleware ; Nginx ne fait que terminer le TLS.
+(hôtes virtuels Undertow) **et** le middleware, et termine lui-même le TLS (ports 80/443) : pas de proxy.
 
 | Adresse | Rôle | Hôte virtuel WildFly |
 |---|---|---|
@@ -117,8 +113,10 @@ comme challenger évalué en ombre sur les mesures réelles, le promeut champion
 place, surveille la dérive et réapprend ; MLflow trace tout (`http://127.0.0.1:5000`). État :
 `GET /api/kpi/models`. Détails : § 3.8 de [`docs/ml-architecture.md`](docs/ml-architecture.md).
 
-**En ligne, gratuitement** : Oracle Cloud « Always Free » (VM ARM) + nom DuckDNS + Let's Encrypt,
-en une commande (`backend/deploy/scripts/deploy-cloud.sh`) — § 0 de [`docs/deployment.md`](docs/deployment.md).
+**En ligne** : VM Azure Ubuntu 24.04, **sans Docker ni Nginx** — chaque composant est un service
+systemd, WildFly (version fixée par `version.wildfly` du pom, provisionné depuis Maven Central) sert
+les PWA en HTTPS avec un certificat Let's Encrypt ; nom DuckDNS. Une commande :
+`backend/deploy/azure/install.sh` — § 0 de [`docs/deployment.md`](docs/deployment.md).
 
 ## Couverture du cahier des charges
 

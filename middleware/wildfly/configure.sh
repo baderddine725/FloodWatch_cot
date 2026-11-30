@@ -3,20 +3,28 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : middleware/wildfly/configure.sh
 #  Équipe   : FloodWatch – Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed
-#  Version  : 1.0 – 2026-11-14
+#  Version  : 2.0 – 2026-11-30
 #  Rôle     : enchaîne les scripts jboss-cli qui configurent le serveur.
-#             Appelé à la construction de l'image Docker (serveur embarqué) ;
-#             sur une VM, les mêmes scripts s'exécutent sur un serveur démarré :
+#             Appelé sur un serveur ARRÊTÉ (serveur embarqué), et toujours sur une
+#             distribution neuve : celle provisionnée par Maven (middleware/server),
+#             dans l'image Docker locale, sur la VM Azure (scripts/azure/install.sh)
+#             et dans la CI. Les scripts restent utilisables sur un serveur démarré :
 #               jboss-cli.sh --connect --file=add-host.cli --properties=hosts/www.properties
 #  Variables : BASE_DOMAIN  domaine de base (défaut floodwatch.local). Les fichiers
 #                           hosts/*.properties sont adaptés à ce domaine.
 #              JBOSS_HOME   racine de WildFly (défaut /opt/jboss/wildfly)
+#              PG_DRIVER    pilote JDBC à déployer (défaut /tmp/postgresql.jar, chemin
+#                           attendu par configure.cli)
 # =============================================================================
 set -eu
 
 JBOSS_HOME=${JBOSS_HOME:-/opt/jboss/wildfly}
 BASE_DOMAIN=${BASE_DOMAIN:-floodwatch.local}
 CLI_DIR=$(cd "$(dirname "$0")" && pwd)
+PG_DRIVER=${PG_DRIVER:-/tmp/postgresql.jar}
+[ "$PG_DRIVER" = /tmp/postgresql.jar ] || cp "$PG_DRIVER" /tmp/postgresql.jar
+# Une archive zip ne garde pas toujours le bit exécutable des scripts de WildFly
+chmod +x "$JBOSS_HOME"/bin/*.sh
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
@@ -50,6 +58,9 @@ run_cli() {
 
 echo ">>> FloodWatch : configuration de base (source de données, filtres Undertow)"
 run_cli configure.cli
+
+echo ">>> FloodWatch : TLS terminé par WildFly (Elytron, listener HTTPS)"
+run_cli add-tls.cli
 
 echo ">>> FloodWatch : hôte virtuel de l'API et de l'IAM (api-host)"
 run_cli add-api.cli api.properties

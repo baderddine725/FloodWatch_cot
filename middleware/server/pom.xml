@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
+  Fichier  : middleware/server/pom.xml
+  Équipe   : FloodWatch – Guesmi Baderddine
+  Version  : 1.0 – 2026-11-30
+  Rôle     : provisionne le serveur d'applications à partir de Maven Central, sans image Docker :
+
+               target/wildfly/                         distribution officielle WildFly ${version.wildfly}
+               target/wildfly/standalone/deployments/  api-1.0.war (module api du réacteur)
+               target/drivers/postgresql.jar           pilote JDBC (déployé par wildfly/configure.cli)
+
+             La configuration (source de données, hôtes virtuels, TLS) n'est PAS appliquée ici : elle
+             dépend du domaine de déploiement et s'applique avec wildfly/configure.sh, sur la VM
+             (scripts/azure/install.sh), dans l'image Docker locale et dans la CI.
+
+             Pourquoi des <dependency> et non une URL : Dependabot lit les versions déclarées ici.
+             Changer ${version.wildfly} dans le pom parent suffit à migrer tout le déploiement.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>tn.supcom</groupId>
+        <artifactId>cot</artifactId>
+        <version>1.0</version>
+    </parent>
+    <groupId>tn.supcom.cot</groupId>
+    <artifactId>server</artifactId>
+    <packaging>pom</packaging>
+    <name>FloodWatch – serveur WildFly provisionné</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.wildfly</groupId>
+            <artifactId>wildfly-dist</artifactId>
+            <version>${version.wildfly}</version>
+            <type>zip</type>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${version.postgresql}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>tn.supcom.cot</groupId>
+            <artifactId>api</artifactId>
+            <version>${project.version}</version>
+            <type>war</type>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <!-- 1. distribution WildFly, dossier racine renommé « wildfly » (chemin stable) -->
+                    <execution>
+                        <id>unpack-wildfly</id>
+                        <phase>package</phase>
+                        <goals><goal>unpack</goal></goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>org.wildfly</groupId>
+                                    <artifactId>wildfly-dist</artifactId>
+                                    <type>zip</type>
+                                    <fileMappers>
+                                        <org.codehaus.plexus.components.io.filemappers.RegExpFileMapper>
+                                            <pattern>^wildfly-[^/]*/</pattern>
+                                            <replacement>wildfly/</replacement>
+                                        </org.codehaus.plexus.components.io.filemappers.RegExpFileMapper>
+                                    </fileMappers>
+                                </artifactItem>
+                            </artifactItems>
+                            <outputDirectory>${project.build.directory}</outputDirectory>
+                            <overWriteReleases>true</overWriteReleases>
+                        </configuration>
+                    </execution>
+                    <!-- 2. WAR du middleware : nom « api-1.0.war » attendu par add-api.cli -->
+                    <execution>
+                        <id>deploy-war</id>
+                        <phase>package</phase>
+                        <goals><goal>copy-dependencies</goal></goals>
+                        <configuration>
+                            <includeArtifactIds>api</includeArtifactIds>
+                            <includeTypes>war</includeTypes>
+                            <outputDirectory>${project.build.directory}/wildfly/standalone/deployments</outputDirectory>
+                        </configuration>
+                    </execution>
+                    <!-- 3. pilote JDBC, sans numéro de version (configure.cli le déploie) -->
+                    <execution>
+                        <id>jdbc-driver</id>
+                        <phase>package</phase>
+                        <goals><goal>copy-dependencies</goal></goals>
+                        <configuration>
+                            <includeArtifactIds>postgresql</includeArtifactIds>
+                            <stripVersion>true</stripVersion>
+                            <outputDirectory>${project.build.directory}/drivers</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

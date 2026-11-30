@@ -11,7 +11,7 @@ info:
   contact: { name: Équipe FloodWatch, url: "https://github.com/baderddine725/FloodWatch_cot" }
 servers:
   - url: https://api.floodwatch.local/api
-    description: Hôte virtuel api-host (production, derrière Nginx)
+    description: Hôte virtuel api-host (production, TLS terminé par WildFly)
   - url: https://iam.floodwatch.local/api
     description: Hôte virtuel iam-host – routes /auth/** uniquement
   - url: http://localhost:8080/api

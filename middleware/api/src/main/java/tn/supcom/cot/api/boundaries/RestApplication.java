@@ -14,7 +14,7 @@ package tn.supcom.cot.api.boundaries;
 import jakarta.ws.rs.ApplicationPath;
 import jakarta.ws.rs.core.Application;
 
-/** Racine de l'API REST : {@code /floodwatch/api} (exposée en {@code /api} par Nginx). */
+/** Racine de l'API REST : {@code /floodwatch/api} (hôte virtuel api-host : {@code https://api.<domaine>/api}, TLS terminé par WildFly). */
 @ApplicationPath("api")
 public class RestApplication extends Application {
 }

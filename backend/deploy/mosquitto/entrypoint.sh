@@ -10,6 +10,8 @@
 #  v1.1      : compte observateur optionnel (MQTT_OBSERVER_PASSWORD).
 #  v1.2      : un compte par passerelle (GATEWAY_ACCOUNTS), limité à SES stations et à SES
 #              événements ; ACL copiée dans /mosquitto/data avec des droits stricts.
+#  v1.3      : chemins réglables (MQTT_DATA_DIR, MQTT_CONF_DIR, MQTT_CONF_FILE) : le même script
+#              sert le conteneur et le service systemd de la VM Azure (deploy/azure).
 #
 #  GATEWAY_ACCOUNTS : passerelles séparées par « ; », champs séparés par « | » :
 #      <id-passerelle>|<mot de passe>|<code station> <code station> ...
@@ -17,8 +19,10 @@
 #  Une entrée sans mot de passe est ignorée (le compte n'est pas créé).
 # =============================================================================
 set -e
-PW=/mosquitto/data/passwd
-ACL=/mosquitto/data/acl
+DATA=${MQTT_DATA_DIR:-/mosquitto/data}
+CONF=${MQTT_CONF_DIR:-/mosquitto/config}
+PW=$DATA/passwd
+ACL=$DATA/acl
 KINDS_UP="telemetry heartbeat state status ack td"   # messages montants (contrat du middleware)
 KINDS_DOWN="cmd config"                               # messages descendants
 
@@ -31,7 +35,7 @@ if [ -n "${MQTT_OBSERVER_PASSWORD:-}" ]; then
 fi
 
 # ACL de base du dépôt, puis une section par passerelle déclarée
-cp /mosquitto/config/acl "$ACL"
+cp "$CONF/acl" "$ACL"
 accounts=""
 OLD_IFS=$IFS
 IFS=';'
@@ -68,8 +72,8 @@ for entry in ${GATEWAY_ACCOUNTS:-}; do
 done
 IFS=$OLD_IFS
 
-chown mosquitto:mosquitto "$PW" "$ACL" /mosquitto/data
+chown mosquitto:mosquitto "$PW" "$ACL" "$DATA"
 chmod 0700 "$PW"
 chmod 0600 "$ACL"
 echo "[mosquitto] comptes passerelles dédiés :${accounts:- aucun}"
-exec mosquitto -c /mosquitto/config/mosquitto.conf
+exec mosquitto -c "${MQTT_CONF_FILE:-$CONF/mosquitto.conf}"

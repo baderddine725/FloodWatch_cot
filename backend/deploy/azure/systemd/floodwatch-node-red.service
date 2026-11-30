@@ -1,0 +1,23 @@
+# FloodWatch – passerelle Node-RED (fog : filtrage, relais local <-> Cloud)
+# Fichier : backend/deploy/azure/systemd/floodwatch-node-red.service – installé par backend/deploy/azure/install.sh
+# Configuration et secrets : /etc/floodwatch/floodwatch.env (root:floodwatch, 640)
+[Unit]
+Description=FloodWatch passerelle Node-RED
+After=floodwatch-mqtt-local.service
+Wants=floodwatch-mqtt-local.service
+
+[Service]
+User=floodwatch
+Group=floodwatch
+EnvironmentFile=/etc/floodwatch/floodwatch.env
+Environment=TZ=UTC
+Environment=GATEWAY_DIR=/opt/floodwatch/src/backend/gateway
+Environment=NODE_RED_USER_DIR=/var/lib/floodwatch/node-red
+# npm -g d'Ubuntu installe sous /usr/local ; NODE_PATH : settings.js y trouve bcryptjs (fourni avec Node-RED)
+Environment=NODE_PATH=/usr/local/lib/node_modules/node-red/node_modules
+ExecStart=/usr/local/bin/node-red --settings /opt/floodwatch/src/backend/gateway/node-red/settings.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+{
+  "//": "Version de Node-RED installée sur la VM Azure (deploy/azure/install.sh, npm install -g). Tenue à jour par Dependabot ; l image Docker locale suit node-red/Dockerfile.",
+  "name": "floodwatch-gateway",
+  "private": true,
+  "dependencies": {
+    "node-red": "4.1.16"
+  }
+}

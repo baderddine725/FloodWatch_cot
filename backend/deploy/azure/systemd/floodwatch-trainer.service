@@ -1,0 +1,23 @@
+# FloodWatch – cycle MLOps de la prévision du niveau (ml/forecast/pipeline.py loop)
+# Fichier : backend/deploy/azure/systemd/floodwatch-trainer.service – installé par backend/deploy/azure/install.sh
+# Configuration et secrets : /etc/floodwatch/floodwatch.env (root:floodwatch, 640)
+[Unit]
+Description=FloodWatch cycle MLOps
+After=postgresql.service floodwatch-mlflow.service
+Wants=postgresql.service floodwatch-mlflow.service
+
+[Service]
+User=floodwatch
+Group=floodwatch
+EnvironmentFile=/etc/floodwatch/floodwatch.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 GIT_PYTHON_REFRESH=quiet
+WorkingDirectory=/opt/floodwatch/src/ml
+ExecStart=/opt/floodwatch/venv/trainer/bin/python -m forecast.pipeline loop
+# L'apprentissage ne doit jamais affamer WildFly
+Nice=10
+CPUWeight=50
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

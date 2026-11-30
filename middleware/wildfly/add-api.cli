@@ -2,7 +2,7 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : middleware/wildfly/add-api.cli
 #  Équipe   : FloodWatch – Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed
-#  Version  : 1.0 – 2026-11-14
+#  Version  : 2.0 – 2026-11-30 (TLS terminé par WildFly, sans Nginx)
 #  Rôle     : ajoute l'hôte virtuel Undertow qui sert l'application WAR du
 #             middleware (REST /api, WebSocket /ws, Thing Descriptions /td).
 #  Usage    : jboss-cli.sh --connect --file=add-api.cli --properties=hosts/api.properties
@@ -33,26 +33,27 @@
 # =============================================================================
 set pathTo=`:resolve-expression(expression=${api.name}-${api.version}.war)`
 set aliasTo=`:resolve-expression(expression="${api.aliases}")`
-set iamScope="regex(pattern='^${api.iam.regex}(:[0-9]{1,5})?$',value=%{i,Host},full-match=true) and not path-prefix('/api/auth') -> response-code(404)"
+set iamScope="regex(pattern='^${api.iam.regex}(:[0-9]{1,5})?$',value=%{i,Host},full-match=true) and not path-prefix('/api/auth') and not path-prefix('/.well-known/acme-challenge') -> response-code(404)"
 set logPrefix=`:resolve-expression(expression=${api.context}-${api.name})`
+# HTTP -> HTTPS, sauf le défi ACME et l'accès direct « http://localhost:8080 » (Postman, dev)
+set toHttps="not secure and not path-prefix('/.well-known/acme-challenge') and not regex(pattern='^localhost(:[0-9]{1,5})?$',value=%{i,Host},full-match=true)"
+
 set corsRegex=`:resolve-expression(expression="regex(pattern='^https://([a-zA-Z0-9-]+[.])*${api.domains.regex}(:[0-9]{1,5})?$',value=%{i,Origin},full-match=true)")`
 set escaped=\"$corsRegex\"
 if (outcome != success) of /subsystem=undertow/server=default-server/host=${api.name}-host:read-resource
     echo ">>> Creation de l hote virtuel de l API et de l IAM"
     batch
     /subsystem=undertow/server=default-server/host=${api.name}-host:add(alias=[$aliasTo],default-web-module=$pathTo)
+    # Défi ACME de Let's Encrypt pour api.<domaine> et iam.<domaine>
+    /subsystem=undertow/server=default-server/host=${api.name}-host/location=\/.well-known\/acme-challenge:add(handler=acme-challenge)
     /subsystem=undertow/server=default-server/host=${api.name}-host/setting=access-log:add
     /subsystem=undertow/server=default-server/host=${api.name}-host/setting=access-log:write-attribute(name=pattern,value="combined")
     /subsystem=undertow/server=default-server/host=${api.name}-host/setting=access-log:write-attribute(name=prefix,value=$logPrefix)
     # ---- sécurité ----------------------------------------------------------------
-    # HSTS : Nginx termine le TLS, WildFly voit donc du HTTP sur 8080 et « %p » ne vaut
-    # jamais 443. Le prédicat porte sur X-Forwarded-Proto, posé par Nginx.
-    # http-to-https : volontairement conditionné au port 80, qui n'est JAMAIS celui du
-    # listener derrière le proxy (8080) — sinon WildFly redirigerait les requêtes que
-    # Nginx lui transmet en clair, et la pile bouclerait. Ce filtre ne sert donc qu'en
-    # déploiement autonome, sans proxy.
-    /subsystem=undertow/server=default-server/host=${api.name}-host/filter-ref=hsts-header:add(predicate="equals(%{i,X-Forwarded-Proto},https)")
-    /subsystem=undertow/server=default-server/host=${api.name}-host/filter-ref=http-to-https:add(predicate="equals(%p,80)")
+    # HSTS sur les seules réponses HTTPS ; toute requête HTTP est redirigée vers HTTPS,
+    # sauf le défi ACME de Let's Encrypt (validé en HTTP sur le port 80).
+    /subsystem=undertow/server=default-server/host=${api.name}-host/filter-ref=hsts-header:add(predicate="secure")
+    /subsystem=undertow/server=default-server/host=${api.name}-host/filter-ref=http-to-https:add(predicate=$toHttps)
     /subsystem=undertow/server=default-server/host=${api.name}-host/filter-ref=content-type-options:add(predicate="true")
     /subsystem=undertow/server=default-server/host=${api.name}-host/filter-ref=referrer-policy:add(predicate="true")
     /subsystem=undertow/server=default-server/host=${api.name}-host/filter-ref=no-store:add(predicate="true")

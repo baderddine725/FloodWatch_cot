@@ -1,0 +1,28 @@
+# FloodWatch – WildFly : middleware Jakarta EE, API, PWA et TLS (ports 80/443)
+# Fichier : backend/deploy/azure/systemd/floodwatch-wildfly.service – installé par backend/deploy/azure/install.sh
+# Configuration et secrets : /etc/floodwatch/floodwatch.env (root:floodwatch, 640)
+[Unit]
+Description=FloodWatch WildFly (API, PWA, TLS)
+After=network-online.target postgresql.service floodwatch-mqtt-cloud.service
+Wants=network-online.target postgresql.service floodwatch-mqtt-cloud.service
+
+[Service]
+User=floodwatch
+Group=floodwatch
+EnvironmentFile=/etc/floodwatch/floodwatch.env
+Environment="JAVA_OPTS=-Xms256m -Xmx768m -Djava.net.preferIPv4Stack=true -Duser.timezone=UTC"
+# /opt/jboss/wildfly : lien vers la version en service (deploy-release.sh, retour arrière possible)
+ExecStart=/opt/jboss/wildfly/bin/standalone.sh -b 0.0.0.0 -Djboss.http.port=80 -Djboss.https.port=443 -Djboss.server.log.dir=/var/log/floodwatch/wildfly
+# Ports 80 et 443 sans root
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+LimitNOFILE=65536
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=180
+TimeoutStopSec=60
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target

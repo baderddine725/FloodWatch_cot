@@ -1,0 +1,20 @@
+# FloodWatch – broker MQTT Cloud (TLS 1.3 sur 8883, interne sur 127.0.0.1:1883)
+# Fichier : backend/deploy/azure/systemd/floodwatch-mqtt-cloud.service – installé par backend/deploy/azure/install.sh
+# Configuration et secrets : /etc/floodwatch/floodwatch.env (root:floodwatch, 640)
+[Unit]
+Description=FloodWatch broker MQTT Cloud
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/floodwatch/floodwatch.env
+Environment=MQTT_DATA_DIR=/var/lib/floodwatch/mqtt-cloud
+Environment=MQTT_CONF_DIR=/opt/floodwatch/src/backend/deploy/mosquitto
+Environment=MQTT_CONF_FILE=/opt/floodwatch/src/backend/deploy/azure/mosquitto-cloud.conf
+# Génère comptes et ACL (même script que le conteneur), puis Mosquitto abandonne root (utilisateur mosquitto)
+ExecStart=/bin/sh /opt/floodwatch/src/backend/deploy/mosquitto/entrypoint.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

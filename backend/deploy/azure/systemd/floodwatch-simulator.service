@@ -1,0 +1,20 @@
+# FloodWatch – stations simulées (remplacent les ESP32), sur le broker local
+# Fichier : backend/deploy/azure/systemd/floodwatch-simulator.service – installé par backend/deploy/azure/install.sh
+# Configuration et secrets : /etc/floodwatch/floodwatch.env (root:floodwatch, 640)
+[Unit]
+Description=FloodWatch stations simulees
+After=floodwatch-mqtt-local.service
+Wants=floodwatch-mqtt-local.service
+
+[Service]
+User=floodwatch
+Group=floodwatch
+EnvironmentFile=/etc/floodwatch/floodwatch.env
+Environment=PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8 PYTHONDONTWRITEBYTECODE=1 LOG_FORMAT=json SIM_HEALTH_PORT=8081
+WorkingDirectory=/opt/floodwatch/src/backend/simulator
+ExecStart=/opt/floodwatch/venv/simulator/bin/python floodwatch_sim.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

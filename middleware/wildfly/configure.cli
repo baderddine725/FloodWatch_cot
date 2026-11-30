@@ -2,12 +2,14 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : middleware/wildfly/configure.cli
 #  Équipe   : FloodWatch – Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed
-#  Version  : 2.0 – 2026-11-14   (WildFly 42, Jakarta EE 11)
+#  Version  : 3.0 – 2026-11-30   (WildFly 42, Jakarta EE 11)
 #  Rôle     : configuration de base du serveur, commune à tous les hôtes virtuels :
 #              1. source de données PostgreSQL (variables DB_*) ;
 #              2. MicroProfile Config ;
-#              3. Undertow : en-têtes derrière le proxy, filtres réutilisables
-#                 (sécurité, cache, CORS) et gestionnaire du dossier « shared ».
+#              3. Undertow : filtres réutilisables (sécurité, cache, CORS) et
+#                 gestionnaires des dossiers « shared » et du défi ACME.
+#  v3.0 : WildFly termine lui-même le TLS (add-tls.cli) ; plus de Nginx devant lui,
+#         donc plus d'en-têtes X-Forwarded-* à croire.
 #  Les hôtes virtuels eux-mêmes sont ajoutés ensuite par add-host.cli (front-end
 #  statique) et add-api.cli (application WAR) – voir configure.sh.
 #  N.B. « embed-server » / « stop-embedded-server » sont ajoutés par configure.sh.
@@ -41,15 +43,9 @@ end-if
 # « response-header » écrit sa valeur telle quelle (le client recevrait le texte
 # « %{i,Origin} ») : seul un « expression-filter » évalue les attributs d'échange.
 set allowOrigin="set(attribute='%{o,Access-Control-Allow-Origin}', value='%{i,Origin}')"
-set httpToHttps="set(attribute='%{o,Location}', value='https://%{i,Host}%{RELATIVE_PATH}'); response-code(302)"
+set httpToHttps="set(attribute='%{o,Location}', value='https://%{i,Host}%{RELATIVE_PATH}%q'); response-code(302)"
 
 batch
-
-# Nginx termine le TLS : Undertow lit l'adresse et le schéma d'origine dans les
-# en-têtes X-Forwarded-* (journaux d'accès justes, requêtes vues comme sécurisées).
-# Attention : cela ne change PAS l'attribut « %p », qui reste le port du listener
-# (8080) — c'est pourquoi le prédicat HSTS porte sur X-Forwarded-Proto.
-/subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=proxy-address-forwarding,value=true)
 
 # « localhost » est déplacé de default-host vers api-host (accès direct au port 8080
 # en développement et pour Postman, sans DNS).
@@ -61,9 +57,9 @@ batch
 /subsystem=undertow/configuration=filter/response-header=referrer-policy:add(header-name="Referrer-Policy",header-value="strict-origin-when-cross-origin")
 /subsystem=undertow/configuration=filter/response-header=frame-options:add(header-name="X-Frame-Options",header-value="DENY")
 
-# Redirection HTTP -> HTTPS, utilisée par les filter-ref « equals(%p,80) » de
-# add-host.cli et add-api.cli. En production Nginx redirige déjà (et conserve la
-# chaîne de requête) : ce filtre ne sert qu'au mode autonome, sans proxy.
+# Redirection HTTP -> HTTPS, posée sur chaque hôte par add-host.cli et add-api.cli
+# avec le prédicat « not secure » (sauf le défi ACME de Let's Encrypt, servi en HTTP).
+# « %q » recopie la chaîne de requête (« ?a=b », ou rien).
 # ATTENTION à la syntaxe : deux gestionnaires s'enchaînent avec « ; » et JAMAIS avec
 # « and », qui ne combine que des prédicats (sinon UT000045 et le serveur refuse de
 # démarrer, ce qui ne se voit qu'au boot, pas à l'exécution du script).
@@ -93,5 +89,10 @@ batch
 # Le dossier « shared » (CSS, JS, polices, Leaflet) est servi tel quel sous /shared
 # par les deux hôtes : un seul exemplaire sur le disque, aucune duplication.
 /subsystem=undertow/configuration=handler/file=frontend-shared:add(path="/opt/jboss/wildfly/www/shared",directory-listing=false)
+
+# ---- défi ACME (Let's Encrypt, HTTP-01) --------------------------------------
+# certbot --webroot écrit <racine>/.well-known/acme-challenge/<jeton> ; chaque hôte
+# virtuel sert ce dossier sous /.well-known/acme-challenge, en HTTP (port 80).
+/subsystem=undertow/configuration=handler/file=acme-challenge:add(path="/var/lib/floodwatch/acme/.well-known/acme-challenge",directory-listing=false)
 
 run-batch

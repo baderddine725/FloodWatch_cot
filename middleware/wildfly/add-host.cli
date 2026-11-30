@@ -2,7 +2,7 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : middleware/wildfly/add-host.cli
 #  Équipe   : FloodWatch – Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed
-#  Version  : 1.0 – 2026-11-14
+#  Version  : 2.0 – 2026-11-30 (TLS terminé par WildFly, sans Nginx)
 #  Rôle     : ajoute un hôte virtuel Undertow qui sert un front-end STATIQUE
 #             (frontoffice ou backoffice) directement depuis WildFly.
 #  Usage    : jboss-cli.sh --connect --file=add-host.cli --properties=hosts/www.properties
@@ -42,6 +42,8 @@ batch
 /subsystem=undertow/server=default-server/host=${host.key}-host/location=\/:add(handler=$contentTo)
 # Ressources communes aux deux front-ends : /shared -> frontend/shared (un seul exemplaire)
 /subsystem=undertow/server=default-server/host=${host.key}-host/location=\/shared:add(handler=$sharedTo)
+# Défi ACME de Let's Encrypt (gestionnaire défini par configure.cli)
+/subsystem=undertow/server=default-server/host=${host.key}-host/location=\/.well-known\/acme-challenge:add(handler=acme-challenge)
 
 # ---- journal d'accès ---------------------------------------------------------
 /subsystem=undertow/server=default-server/host=${host.key}-host/setting=access-log:add
@@ -49,14 +51,10 @@ batch
 /subsystem=undertow/server=default-server/host=${host.key}-host/setting=access-log:write-attribute(name=prefix,value=$logPrefix)
 
 # ---- sécurité ----------------------------------------------------------------
-# HSTS : Nginx termine le TLS, WildFly voit donc du HTTP sur 8080 et « %p » ne vaut
-# jamais 443. Le prédicat porte sur X-Forwarded-Proto, posé par Nginx.
-# http-to-https : volontairement conditionné au port 80, qui n'est JAMAIS celui du
-# listener derrière le proxy (8080) — sinon WildFly redirigerait les requêtes que
-# Nginx lui transmet en clair, et la pile bouclerait. Ce filtre ne sert donc qu'en
-# déploiement autonome, sans proxy.
-/subsystem=undertow/server=default-server/host=${host.key}-host/filter-ref=hsts-header:add(predicate="equals(%{i,X-Forwarded-Proto},https)")
-/subsystem=undertow/server=default-server/host=${host.key}-host/filter-ref=http-to-https:add(predicate="equals(%p,80)")
+# HSTS sur les seules réponses HTTPS ; toute requête HTTP est redirigée vers HTTPS,
+# sauf le défi ACME de Let's Encrypt (validé en HTTP sur le port 80).
+/subsystem=undertow/server=default-server/host=${host.key}-host/filter-ref=hsts-header:add(predicate="secure")
+/subsystem=undertow/server=default-server/host=${host.key}-host/filter-ref=http-to-https:add(predicate="not secure and not path-prefix('/.well-known/acme-challenge')")
 /subsystem=undertow/server=default-server/host=${host.key}-host/filter-ref=content-type-options:add(predicate="true")
 /subsystem=undertow/server=default-server/host=${host.key}-host/filter-ref=referrer-policy:add(predicate="true")
 # Les deux front-ends ne sont jamais destinés à être encadrés dans une iframe.

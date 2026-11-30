@@ -1,15 +1,16 @@
 # =============================================================================
 #  FloodWatch – déploiement Cloud (machine virtuelle IaaS)
 #  Usage : cp .env.example .env && ./scripts/gen-certs.sh <domaine> && docker compose up -d --build
-#  Équipe FloodWatch – v2.1 – 2026-11-23 (profil ml, certificat web Let's Encrypt)
+#  Équipe FloodWatch – v3.0 – 2026-11-30 (WildFly termine le TLS : plus de Nginx)
+#  Pile de DÉVELOPPEMENT LOCAL : la VM Azure n'utilise pas Docker (scripts/azure/install.sh).
 #
 #  Quatre noms DNS, un seul serveur d'applications :
 #    www.<domaine>    front-office (citoyen)   -> WildFly, hôte virtuel www-host
 #    admin.<domaine>  back-office (pilotage)   -> WildFly, hôte virtuel admin-host
 #    api.<domaine>    API REST + WebSocket     -> WildFly, hôte virtuel api-host
 #    iam.<domaine>    authentification         -> WildFly, api-host (routes /api/auth)
-#  Le service « dns » (CoreDNS) résout ce domaine local ; Nginx ne fait plus que
-#  terminer le TLS et relayer vers WildFly en conservant l'en-tête Host.
+#  Le service « dns » (CoreDNS) résout ce domaine local ; WildFly écoute lui-même
+#  sur 80 (redirection vers HTTPS) et 443 (certificat de l'AC privée, certs/server.p12).
 # =============================================================================
 name: floodwatch
 
@@ -86,35 +87,25 @@ services:
       FORECAST_WEATHER_PROVIDER: ${FORECAST_WEATHER_PROVIDER:-none}
       # Modèles appris déposés par le service « trainer » (profil ml) : champion et challenger.
       ML_MODELS_DIR: /opt/floodwatch/ml/models
+      # Certificat présenté aux navigateurs : AC privée (scripts/gen-certs.sh -> certs/server.p12)
+      TLS_KEYSTORE: /etc/floodwatch/tls/web.p12
+      TLS_KEYSTORE_PASSWORD: ${TLS_KEYSTORE_PASSWORD:-changeit}
     volumes:
       # Dossier de travail du cycle MLOps, en LECTURE SEULE : l'API ne fait que lire le registre.
       - mlhome:/opt/floodwatch/ml:ro
+      # Seul le magasin PKCS12 est monté (pas la clé de l'AC, qui reste dans certs/)
+      - ./certs/server.p12:/etc/floodwatch/tls/web.p12:ro
       # Les deux front-ends et leurs ressources communes, servis tels quels par
       # Undertow. Sur une VM, le dossier est synchronisé par scripts/update.sh.
       - ../../frontend/frontoffice:/opt/jboss/wildfly/www/frontoffice:ro
       - ../../frontend/backoffice:/opt/jboss/wildfly/www/backoffice:ro
       - ../../frontend/shared:/opt/jboss/wildfly/www/shared:ro
-    expose:
-      - "8080"
-
-  nginx:
-    image: nginx:1.27-alpine
-    restart: unless-stopped
-    depends_on:
-      - api
-    environment:
-      BASE_DOMAIN: ${BASE_DOMAIN:-floodwatch.local}
-      # certificat présenté aux navigateurs (dans ./certs) : AC privée par défaut, Let's Encrypt
-      # sur une VM publique (scripts/deploy-cloud.sh) ; MQTT garde toujours l'AC privée
-      WEB_CERT: ${WEB_CERT:-server.crt}
-      WEB_KEY: ${WEB_KEY:-server.key}
-    volumes:
-      - ./nginx/templates:/etc/nginx/templates:ro
-      - ./certs:/etc/nginx/certs:ro
-      - ./certbot:/var/www/certbot:ro
     ports:
+      # WildFly termine le TLS (middleware/wildfly/add-tls.cli) : plus de proxy devant lui
       - "80:80"
       - "443:443"
+      # accès HTTP direct pour Postman (http://localhost:8080/api), sans redirection
+      - "8080:80"
 
   dns:
     # Domaine local FloodWatch : www, admin, api, iam (et tout autre nom du

@@ -1,0 +1,3 @@
+# Serveur MLflow de la VM Azure (service floodwatch-mlflow, backend/deploy/azure/install.sh).
+# Même version que l'image ghcr.io/mlflow/mlflow de la pile Docker locale ; tenue à jour par Dependabot.
+mlflow==3.16.1

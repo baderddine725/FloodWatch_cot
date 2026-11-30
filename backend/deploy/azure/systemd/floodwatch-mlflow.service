@@ -1,0 +1,17 @@
+# FloodWatch – MLflow (suivi des exécutions, registre des modèles) sur 127.0.0.1:5000
+# Fichier : backend/deploy/azure/systemd/floodwatch-mlflow.service – installé par backend/deploy/azure/install.sh
+# Configuration et secrets : /etc/floodwatch/floodwatch.env (root:floodwatch, 640)
+[Unit]
+Description=FloodWatch MLflow
+After=network-online.target
+
+[Service]
+User=floodwatch
+Group=floodwatch
+WorkingDirectory=/var/lib/floodwatch/mlflow
+ExecStart=/opt/floodwatch/venv/mlflow/bin/mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:////var/lib/floodwatch/mlflow/mlflow.db --artifacts-destination /var/lib/floodwatch/mlflow/artifacts --serve-artifacts --allowed-hosts localhost,localhost:5000,127.0.0.1,127.0.0.1:5000
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

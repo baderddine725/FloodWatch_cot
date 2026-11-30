@@ -4,7 +4,7 @@
 #  Couche    : passerelle – back-end & IoT
 #  Fichier   : backend/gateway/mosquitto/docker-entrypoint.sh
 #  Équipe    : FloodWatch – Auteur : Ksontini Amine
-#  Créé le   : 2026-11-03          Modifié le : 2026-11-03          Version : 1.0
+#  Créé le   : 2026-11-03          Modifié le : 2026-11-30          Version : 1.1
 #  Rôle      : démarrage du broker local (conteneur mosquitto-local) :
 #              1. valide les variables d'environnement (arrêt si un secret manque) ;
 #              2. génère les mots de passe hachés : gateway, diag, une entrée par station ;
@@ -16,7 +16,7 @@
 # =============================================================================
 set -eu
 CONF_DIR=${CONF_DIR:-/gateway-config}
-DATA=/mosquitto/data
+DATA=${MQTT_DATA_DIR:-/mosquitto/data}
 
 # Vérifie qu'une variable obligatoire est définie (configuration validée au démarrage).
 missing=""
@@ -42,4 +42,4 @@ cp "$CONF_DIR/floodwatch.acl" "$DATA/acl"
 chown mosquitto:mosquitto "$DATA" "$PW" "$DATA/acl"
 chmod 0600 "$DATA/acl"
 echo "[mosquitto-local] comptes : gateway diag $STATION_CODES"
-exec mosquitto -c "$CONF_DIR/mosquitto-docker.conf"
+exec mosquitto -c "${MQTT_CONF_FILE:-$CONF_DIR/mosquitto-docker.conf}"

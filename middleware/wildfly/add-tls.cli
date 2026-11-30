@@ -1,0 +1,31 @@
+# =============================================================================
+#  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
+#  Fichier  : middleware/wildfly/add-tls.cli
+#  Équipe   : FloodWatch – Guesmi Baderddine
+#  Version  : 1.0 – 2026-11-30   (WildFly 42, Elytron)
+#  Rôle     : WildFly termine lui-même le TLS : plus de proxy Nginx devant lui.
+#             Le listener HTTPS d'Undertow présente le certificat d'un magasin PKCS12 :
+#               - VM Azure : certificat Let's Encrypt (scripts/azure/renew-cert.sh) ;
+#               - poste local / CI : certificat de l'AC privée (scripts/gen-certs.sh).
+#             Le magasin est relu SANS redémarrage après un renouvellement :
+#               /subsystem=elytron/key-store=web-ks:load
+#               /subsystem=elytron/key-manager=web-km:init
+#  Variables d'environnement lues AU DÉMARRAGE (expressions, rien n'est figé dans standalone.xml) :
+#    TLS_KEYSTORE           chemin du fichier PKCS12  (défaut /etc/floodwatch/tls/web.p12)
+#    TLS_KEYSTORE_PASSWORD  mot de passe du magasin et de la clé
+#  Ports : propriétés jboss.http.port / jboss.https.port (80 / 443, voir le service systemd).
+#  N.B. « embed-server » / « stop-embedded-server » sont ajoutés par configure.sh.
+# =============================================================================
+batch
+# required=false : sans fichier (premier démarrage, avant le certificat), le serveur démarre
+# quand même ; seul le HTTPS échoue, le temps d'obtenir le certificat sur le port 80.
+/subsystem=elytron/key-store=web-ks:add(path="${env.TLS_KEYSTORE:/etc/floodwatch/tls/web.p12}",type=PKCS12,required=false,credential-reference={clear-text="${env.TLS_KEYSTORE_PASSWORD:changeit}"})
+/subsystem=elytron/key-manager=web-km:add(key-store=web-ks,credential-reference={clear-text="${env.TLS_KEYSTORE_PASSWORD:changeit}"})
+/subsystem=elytron/server-ssl-context=web-ssl:add(key-manager=web-km,protocols=["TLSv1.3","TLSv1.2"])
+# Le listener « https » de standalone.xml utilise un certificat auto-signé (applicationSSC) :
+# on lui donne le nôtre. HTTP/2 est déjà actif sur ce listener.
+/subsystem=undertow/server=default-server/https-listener=https:write-attribute(name=ssl-context,value=web-ssl)
+# Corps de requête plafonné à 1 Mio (ce que faisait client_max_body_size de Nginx)
+/subsystem=undertow/server=default-server/https-listener=https:write-attribute(name=max-post-size,value=1048576)
+/subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=max-post-size,value=1048576)
+run-batch

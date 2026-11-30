@@ -20,6 +20,8 @@
         <module>core</module>
         <module>iam</module>
         <module>api</module>
+        <!-- serveur WildFly provisionné depuis Maven Central + WAR : l'artefact déployé (CD) -->
+        <module>server</module>
     </modules>
 
     <properties>
@@ -34,6 +36,12 @@
         <maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>
         <maven.surefire.plugin.version>3.5.2</maven.surefire.plugin.version>
         <maven.war.plugin.version>3.4.0</maven.war.plugin.version>
+        <maven.dependency.plugin.version>3.9.0</maven.dependency.plugin.version>
+        <!-- Version du serveur d'applications : SEULE source de vérité (image Docker locale,
+             VM Azure, CI). Dependabot propose chaque correctif (42.0.x) ; la CI provisionne ce
+             serveur, le démarre et le teste, puis le CD le déploie. -->
+        <version.wildfly>42.0.0.Final</version.wildfly>
+        <version.postgresql>42.7.7</version.postgresql>
     </properties>
 
     <dependencyManagement>
@@ -81,6 +89,11 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven.surefire.plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>${maven.dependency.plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
