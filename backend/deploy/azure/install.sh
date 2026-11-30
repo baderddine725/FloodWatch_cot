@@ -152,8 +152,8 @@ fi
 step "8/12 Environnements Python (simulateur, MLOps, MLflow) et Node-RED"
 venv() {
   [ -x "/opt/floodwatch/venv/$1/bin/python" ] || python3 -m venv "/opt/floodwatch/venv/$1"
-  "/opt/floodwatch/venv/$1/bin/pip" install -q --upgrade pip
-  "/opt/floodwatch/venv/$1/bin/pip" install -q -r "$2"
+  "/opt/floodwatch/venv/$1/bin/pip" install -q --no-cache-dir --upgrade pip
+  "/opt/floodwatch/venv/$1/bin/pip" install -q --no-cache-dir -r "$2"
 }
 venv simulator "$SRC/backend/simulator/requirements.txt"
 venv trainer "$SRC/ml/requirements-trainer.txt"

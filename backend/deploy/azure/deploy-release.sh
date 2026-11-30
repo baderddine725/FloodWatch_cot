@@ -65,7 +65,7 @@ systemctl restart floodwatch-wildfly
 healthy() {
   for _ in $(seq 1 60); do
     # « localhost » : alias de api-host servi en HTTP, sans redirection (add-api.cli)
-    if curl -fsS -o /dev/null --max-time 5 -H 'Host: localhost' http://127.0.0.1/api/health; then return 0; fi
+    if curl -fs -o /dev/null --max-time 5 -H 'Host: localhost' http://127.0.0.1/api/health; then return 0; fi
     sleep 3
   done
   return 1
@@ -84,7 +84,13 @@ else
 fi
 
 # ---------------------------------------------------------------- 5. ménage
+# (boucle et non « ls | grep » : avec une seule version, grep ne trouve rien, renvoie 1, et
+#  pipefail arrêtait le script après une installation réussie)
 current=$(basename "$(dirname "$(readlink "$LINK")")")
-ls -1t "$RELEASES" | grep -vx "$current" | tail -n +"$KEEP" | while read -r old; do
-  rm -rf "${RELEASES:?}/$old"
+n=0
+for old in $(ls -1t "$RELEASES"); do
+  [ "$old" = "$current" ] && continue
+  n=$((n + 1))
+  [ "$n" -ge "$KEEP" ] && rm -rf "${RELEASES:?}/$old"
 done
+exit 0
