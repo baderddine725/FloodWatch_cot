@@ -3,6 +3,6 @@
   "name": "floodwatch-gateway",
   "private": true,
   "dependencies": {
-    "node-red": "4.1.16"
+    "node-red": "4.1.18"
   }
 }
