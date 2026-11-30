@@ -1,0 +1,88 @@
+# =============================================================================
+#  Module    : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
+#  Fichier   : .github/dependabot.yml
+#  Équipe    : FloodWatch – Guesmi Baderddine
+#  Version   : 1.0 – 2026-11-30
+#  Rôle      : veille des dépendances. Chaque nouvelle version ouvre une pull request :
+#                - CORRECTIF (42.0.0 -> 42.0.1) : testé par la CI, fusionné puis déployé SEUL
+#                  (.github/workflows/dependabot-automerge.yml) ;
+#                - version MINEURE (42.0 -> 42.1) : testée par la CI, fusion par un humain ;
+#                - version MAJEURE (42 -> 43) : ignorée ici, migration planifiée à la main.
+#              Le serveur d'applications est concerné au même titre que les bibliothèques :
+#              sa version est la propriété version.wildfly de middleware/pom.xml.
+# =============================================================================
+version: 2
+
+updates:
+  # Middleware Jakarta EE : WildFly (wildfly-dist), pilote PostgreSQL, Paho, JUnit, plugins Maven
+  - package-ecosystem: maven
+    directory: /middleware
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "deps(middleware)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: maven
+    directory: /prediction
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps(prediction)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Cycle MLOps (ml/requirements*.txt) et stations simulées
+  - package-ecosystem: pip
+    directory: /ml
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps(ml)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: pip
+    directory: /backend/simulator
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps(simulator)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Node-RED de la passerelle (VM Azure : package.json ; pile locale : Dockerfile)
+  - package-ecosystem: npm
+    directory: /backend/gateway/node-red
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps(gateway)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Images de la pile de développement local
+  - package-ecosystem: docker
+    directories: ["/middleware", "/ml", "/backend/simulator", "/backend/gateway/node-red"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps(docker)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Actions de la CI (fusion humaine : un jeton d'Actions ne peut pas modifier .github/workflows)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps(ci)"

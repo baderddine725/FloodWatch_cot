@@ -69,6 +69,39 @@ journaux d'accès dans `/var/log/floodwatch/wildfly/`. MLflow et Node-RED par tu
 `LOCAL_SRC=<copie du dépôt> PUBLIC=0 bash install.sh <nom> <courriel>` installe tout sauf DuckDNS,
 Let's Encrypt et le pare-feu.
 
+## 0 bis. Déploiement continu et migration automatique des correctifs
+
+```
+ Dependabot (quotidien)          git push sur main
+   │ PR « WildFly 42.0.0 -> 42.0.1 »   │
+   ▼                                   │
+ middleware.yml : tests JUnit, WildFly provisionné depuis Maven Central,
+                  version DÉMARRÉE et interrogée en HTTPS (smoke-test.sh)
+   │ vert + correctif (semver patch)   │
+   ▼                                   ▼
+ dependabot-automerge.yml : fusion ──► deploy.yml : reconstruit, re-teste, envoie par SSH,
+                                       update-services.sh puis deploy-release.sh
+                                       (bascule, contrôle de santé, retour arrière auto)
+```
+
+| Fichier | Rôle |
+|---|---|
+| `.github/dependabot.yml` | veille Maven (dont **WildFly** : `version.wildfly`), pip, npm (Node-RED), Docker, Actions ; majeures ignorées |
+| `.github/workflows/middleware.yml` | CI du middleware **et de son serveur** : un correctif de WildFly qui ne démarre pas, ne déploie pas le WAR ou casse le TLS est refusé |
+| `.github/workflows/dependabot-automerge.yml` | correctif seulement : attend **tous** les contrôles, fusionne, lance `deploy.yml` |
+| `.github/workflows/deploy.yml` | CD vers la VM, à chaque modification de `main` |
+| `backend/deploy/azure/smoke-test.sh` | démarre une version comme sur la VM et vérifie HTTPS, hôtes virtuels, HSTS, repli SPA |
+| `backend/deploy/azure/update-services.sh` | dépôt de la VM au commit déployé ; ne redémarre que les services modifiés |
+
+Une version **mineure** (42.0 → 42.1) est testée de la même façon mais fusionnée par un humain ;
+une **majeure** (42 → 43) se migre à la main : changer `version.wildfly`, la CI dit si cela démarre.
+
+**Mise en service (une fois) :** sur la VM, `sudo bash /opt/floodwatch/src/backend/deploy/azure/setup-cd.sh`
+crée le compte `deploy` (clé SSH dédiée, `sudo` limité à `update-services.sh` et `deploy-release.sh`)
+et affiche les trois secrets à créer dans GitHub (*Settings → Secrets and variables → Actions*) :
+`AZURE_VM_HOST`, `AZURE_VM_SSH_KEY`, `AZURE_VM_KNOWN_HOSTS`. Déploiement manuel :
+*Actions → Déploiement Azure → Run workflow*.
+
 ## 1. Développement local (Docker Compose)
 
 Prérequis : ports 80, 443, 8883 ouverts et 53 (UDP/TCP) si la VM doit servir le DNS du domaine.

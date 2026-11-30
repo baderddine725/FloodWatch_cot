@@ -1,0 +1,87 @@
+# =============================================================================
+#  Module    : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
+#  Fichier   : .github/workflows/dependabot-automerge.yml
+#  Équipe    : FloodWatch – Guesmi Baderddine
+#  Version   : 1.0 – 2026-11-30
+#  Rôle      : MIGRATION AUTOMATIQUE DES CORRECTIFS. Pour une pull request de Dependabot :
+#                1. correctif seulement (semver patch, ex. WildFly 42.0.0 -> 42.0.1) ; les versions
+#                   mineures et les actions de la CI attendent une revue humaine ;
+#                2. attente de TOUS les autres contrôles de la pull request (middleware.yml :
+#                   tests JUnit + WildFly démarré + HTTPS ; ml.yml ; backend-iot.yml…) ; un seul
+#                   échec, ou aucun contrôle, et rien n'est fusionné ;
+#                3. fusion (squash), puis lancement EXPLICITE de deploy.yml si la modification
+#                   touche ce qui tourne sur la VM : une fusion faite avec le jeton d'Actions ne
+#                   déclenche pas les workflows « push » (règle de GitHub).
+# =============================================================================
+name: Dependabot – correctifs
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+  checks: read
+
+jobs:
+  automerge:
+    name: Correctif testé, fusionné, déployé
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Nature de la mise à jour
+        id: meta
+        uses: dependabot/fetch-metadata@v2
+
+      - name: Correctif seulement
+        id: gate
+        env:
+          TYPE: ${{ steps.meta.outputs.update-type }}
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          DEPS: ${{ steps.meta.outputs.dependency-names }}
+        run: |
+          echo "$DEPS : $TYPE ($ECOSYSTEM)"
+          if [ "$TYPE" = "version-update:semver-patch" ] && [ "$ECOSYSTEM" != "github_actions" ]; then
+            echo "auto=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$DEPS : $TYPE, fusion par un humain après revue"
+          fi
+
+      - name: Attente des autres contrôles (60 min au plus)
+        if: steps.gate.outputs.auto == 'true'
+        run: |
+          SELF="Correctif testé, fusionné, déployé"
+          sleep 60   # laisse aux autres workflows le temps de s'inscrire
+          for _ in $(seq 1 118); do
+            runs=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+                   --jq "[.check_runs[] | select(.name != \"$SELF\")]")
+            total=$(jq length <<<"$runs")
+            pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
+            failed=$(jq -r '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not)) | .name] | join(", ")' <<<"$runs")
+            [ -z "$failed" ] || { echo "::error::contrôles en échec : $failed — pas de fusion"; exit 1; }
+            if [ "$total" -gt 0 ] && [ "$pending" -eq 0 ]; then
+              jq -r '.[] | "  ok  \(.name)"' <<<"$runs"; exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::aucun contrôle terminé à temps (total=$total, en cours=$pending)"; exit 1
+
+      - name: Fusion
+        if: steps.gate.outputs.auto == 'true'
+        run: gh pr merge "$PR" --repo "$REPO" --squash --delete-branch
+
+      - name: Déploiement sur la VM Azure
+        if: steps.gate.outputs.auto == 'true'
+        run: |
+          files=$(gh pr diff "$PR" --repo "$REPO" --name-only)
+          if grep -Eq '^(middleware/|frontend/|backend/(deploy|gateway|simulator)/|ml/(forecast/|river/|requirements))' <<<"$files"; then
+            gh workflow run deploy.yml --repo "$REPO" --ref main
+            echo "deploy.yml lancé"
+          else
+            echo "rien à déployer (fichiers : $(tr '\n' ' ' <<<"$files"))"
+          fi

@@ -25,7 +25,9 @@ case "$ID" in *[!A-Za-z0-9._-]*) echo "identifiant de version invalide : $ID" >&
 
 mvn -B -q -f "$ROOT/middleware/pom.xml" ${MAVEN_ARGS:-} package
 SERVER=$ROOT/middleware/server/target
-WILDFLY_VERSION=$(sed -n 's:.*<version.wildfly>\(.*\)</version.wildfly>.*:\1:p' "$ROOT/middleware/pom.xml")
+# Version RÉELLEMENT provisionnée (version.txt de la distribution), pas celle lue dans le pom :
+# une surcharge -Dversion.wildfly=… (essai d'une migration) doit se voir dans VERSION.
+WILDFLY_VERSION=$(grep -o '[0-9][0-9.]*\.Final' "$SERVER/wildfly/version.txt" | head -1)
 
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT

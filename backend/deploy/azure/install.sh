@@ -76,7 +76,8 @@ elif [ -d "$SRC/.git" ]; then
 else
   git clone -q --branch "$BRANCH" "$REPO" "$SRC"
 fi
-install -m 755 "$SRC/backend/deploy/azure/deploy-release.sh" "$SRC/backend/deploy/azure/cert-hook.sh" /opt/floodwatch/bin/
+install -m 755 "$SRC/backend/deploy/azure/deploy-release.sh" "$SRC/backend/deploy/azure/cert-hook.sh" \
+  "$SRC/backend/deploy/azure/update-services.sh" /opt/floodwatch/bin/
 
 # ------------------------------------------------------------------ 5. configuration et secrets
 step "5/12 Configuration $ENV_FILE (secrets aléatoires, gardés d'une exécution à l'autre)"
