@@ -36,7 +36,7 @@ jobs:
     steps:
       - name: Nature de la mise à jour
         id: meta
-        uses: dependabot/fetch-metadata@v2
+        uses: dependabot/fetch-metadata@v3
 
       - name: Correctif seulement
         id: gate
