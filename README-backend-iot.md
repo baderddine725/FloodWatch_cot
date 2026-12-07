@@ -21,7 +21,7 @@ Node-RED), broker Cloud (TLS 1.3, comptes, ACL) et bibliothèque de prédiction.
 | [`backend/gateway/`](backend/gateway/) | Mosquitto local (comptes + ACL par station), flux Node-RED, registre `stations.json`, installation Raspberry Pi |
 | [`backend/deploy/mosquitto/`](backend/deploy/mosquitto/) | broker Cloud : TLS 1.3, ACL au moindre privilège, **un compte par passerelle** limité à ses stations, compte observateur |
 | [`backend/deploy/docker-compose.yml`](backend/deploy/docker-compose.yml) | services `mosquitto-local`, `node-red`, `simulator` (profil `iot`), `acl-test` (profil `test`), `firmware` (profil `tools`) |
-| [`prediction/`](prediction/) | bibliothèque Java 21 autonome : régression linéaire, temps avant débordement, 38 tests JUnit |
+| [`prediction/`](prediction/) | bibliothèque Java 25 autonome : régression linéaire, temps avant débordement, 38 tests JUnit |
 | [`docs/wot/`](docs/wot/) | Thing Descriptions générées des stations de démonstration |
 
 ```mermaid

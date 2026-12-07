@@ -6,10 +6,10 @@
    Fichier   : prediction/pom.xml
    Équipe    : FloodWatch (Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed)
    Auteur    : Ksontini Amine
-   Créé le   : 2026-11-02          Modifié le : 2026-11-03
-   Version   : 1.0
+   Créé le   : 2026-11-02          Modifié le : 2026-12-07
+   Version   : 1.1 (Java 25)
   ============================================================================
-  Bibliothèque autonome de prédiction de débordement : Java 21 pur, aucune dépendance
+  Bibliothèque autonome de prédiction de débordement : Java 25 pur, aucune dépendance
   d'exécution. Projet Maven indépendant de middleware/ (le middleware l'ajoute comme
   dépendance quand il l'intègre). Versions alignées sur middleware/pom.xml.
 -->
@@ -27,7 +27,7 @@
     <description>Régression linéaire sur les 10 dernières mesures : vitesse de montée, temps avant débordement, alerte gardée</description>
 
     <properties>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- mêmes versions que middleware/pom.xml -->

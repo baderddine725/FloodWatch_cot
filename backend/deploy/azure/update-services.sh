@@ -3,7 +3,7 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : backend/deploy/azure/update-services.sh
 #  Équipe   : FloodWatch – Guesmi Baderddine
-#  Version  : 1.0 – 2026-11-30
+#  Version  : 1.1 – 2026-12-07   (runtimes.sh : Java 25 et Node.js 26.14.0 maintenus à jour)
 #  Rôle     : met à jour, sur la VM, tout ce qui N'EST PAS WildFly (deploy-release.sh s'en charge) :
 #             le dépôt /opt/floodwatch/src est amené au commit déployé, puis on ne redémarre QUE
 #             les services dont les fichiers ont changé :
@@ -35,6 +35,9 @@ changed() { printf '%s\n' "$CHANGED" | grep -Eq "$1"; }
 log "dépôt : ${OLD:0:12} -> ${SHA:0:12} ($(printf '%s\n' "$CHANGED" | grep -c . || true) fichiers modifiés)"
 
 install -m 755 "$AZ/deploy-release.sh" "$AZ/cert-hook.sh" "$AZ/update-services.sh" /opt/floodwatch/bin/
+
+# ---------------------------------------------------------------- Java et Node.js
+bash "$AZ/runtimes.sh"
 
 # ---------------------------------------------------------------- dépendances
 pipreq() {   # <venv> <fichier de dépendances>

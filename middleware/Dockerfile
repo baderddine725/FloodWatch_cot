@@ -2,19 +2,19 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : middleware/Dockerfile
 #  Équipe   : FloodWatch – Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed
-#  Version  : 3.0 – 2026-11-30
+#  Version  : 3.1 – 2026-12-07   (Java 25)
 #  Rôle     : image du middleware pour le DÉVELOPPEMENT LOCAL (docker compose).
 #             Le déploiement Azure n'utilise pas Docker : il installe le MÊME serveur,
 #             provisionné par Maven (module server), comme service systemd.
 #             v3.0 : plus d'image quay.io/wildfly. La version de WildFly vient du pom parent
 #             (version.wildfly), seule source de vérité ; WildFly termine lui-même le TLS
 #             (ports 80 et 443, wildfly/add-tls.cli) : plus de Nginx devant lui.
-#  Java     : 21 (LTS). WildFly 42 ne revendique la compatibilité Jakarta EE 11
-#             que sur Java SE 17 et 21 ; Java 25 est « supporté » mais hors TCK.
+#  Java     : 25 (LTS), recommandé par WildFly. WildFly 42 ne revendique la compatibilité Jakarta EE 11
+#             (TCK) que sur Java SE 17 et 21 : Java 25 est supporté et testé, mais hors TCK.
 # =============================================================================
 
 # ---- 1. Compilation Maven, tests unitaires et provisionnement de WildFly ----
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /src
 COPY pom.xml .
 COPY core/pom.xml core/pom.xml
@@ -27,7 +27,7 @@ COPY api/src api/src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q package
 
 # ---- 2. Serveur d'applications ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 # Domaine de base : les alias des hôtes virtuels sont écrits dans standalone.xml
 # à la construction de l'image (docker compose build prend la valeur de backend/deploy/.env).
 ARG BASE_DOMAIN=floodwatch.local

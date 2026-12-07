@@ -3,7 +3,7 @@
 #  Couche    : back-end & IoT – intégration continue
 #  Fichier   : .github/workflows/backend-iot.yml
 #  Équipe    : FloodWatch – Auteur : Ksontini Amine
-#  Créé le   : 2026-11-05          Modifié le : 2026-11-05          Version : 1.0
+#  Créé le   : 2026-11-05          Modifié le : 2026-12-07          Version : 1.1 (Java 25, Node.js 26.14.0)
 #  Rôle      : tests de la partie Back-end & IoT à chaque push / pull request qui la touche
 #              (bonne pratique n° 11 du cours : CI). Cinq tâches indépendantes, en parallèle.
 # =============================================================================
@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   prediction:
-    name: Prédiction (JUnit, Java 21)
+    name: Prédiction (JUnit, Java 25)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - name: Compilation (-Werror) et 38 tests JUnit
         run: sh ./mvnw -B verify
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26.14.0"
       - name: Tests des fonctions du flux Node-RED
         run: node --test backend/gateway/node-red/test/flows.test.mjs backend/gateway/node-red/test/fog.test.mjs
       - name: Syntaxe des réglages et du flux

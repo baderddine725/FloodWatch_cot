@@ -9,7 +9,7 @@
 
 # floodwatch-prediction
 
-Bibliothèque **Java 21** de prédiction de débordement, sans aucune dépendance d'exécution.
+Bibliothèque **Java 25** de prédiction de débordement, sans aucune dépendance d'exécution.
 C'est un projet Maven autonome (hors de `middleware/`). Le middleware l'intègre quand il le souhaite.
 
 ## Ce qu'elle calcule

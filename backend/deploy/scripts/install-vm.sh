@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  Installation complète sur une VM Ubuntu 22.04/24.04 (IaaS) depuis GitHub.
+#  Installation complète sur une VM Ubuntu 26.04 LTS (IaaS) depuis GitHub.
 #  Usage : curl -fsSL .../install-vm.sh | bash -s -- <repo-git> <domaine-de-base>
 # =============================================================================
 set -euo pipefail

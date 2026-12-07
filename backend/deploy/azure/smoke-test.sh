@@ -3,7 +3,7 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : backend/deploy/azure/smoke-test.sh
 #  Équipe   : FloodWatch – Guesmi Baderddine
-#  Version  : 1.0 – 2026-11-30
+#  Version  : 1.1 – 2026-12-07   (TLS 1.3 seul, HSTS preload, Java 25)
 #  Rôle     : test de fumée d'une VERSION (archive de build-release.sh), dans la CI :
 #             on la configure et on la DÉMARRE comme sur la VM (mêmes scripts jboss-cli),
 #             puis on vérifie ce qu'un navigateur verrait. C'est ce test qui rend sûre la
@@ -12,9 +12,10 @@
 #             AVANT d'arriver sur la VM.
 #               - démarrage sans erreur, WAR déployé, base joignable (GET /api/health) ;
 #               - HTTPS servi par WildFly (Elytron) : www, admin, api ; iam limité à /api/auth ;
-#               - HTTP redirigé vers HTTPS ; HSTS ; repli SPA ; Service Worker jamais en cache.
+#               - HTTP redirigé vers HTTPS ; HSTS preload ; TLS 1.3 seul ; repli SPA ;
+#                 Service Worker jamais en cache.
 #  Usage    : smoke-test.sh <archive.tar.gz>
-#  Prérequis: Java 21, curl ; PostgreSQL joignable (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD)
+#  Prérequis: Java 25, curl ; PostgreSQL joignable (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD)
 # =============================================================================
 set -euo pipefail
 ARCHIVE=$(realpath "${1:?usage: smoke-test.sh <archive.tar.gz>}")
@@ -74,9 +75,11 @@ check 302 "http://www.$D:8080/carte?x=1"
 curl -sk "${R[@]}" "https://www.$D:8443/une/route/du/client" | grep -qi '<!doctype html' || fail "repli SPA absent"
 echo "   SPA  https://www.$D:8443/une/route/du/client -> index.html"
 headers=$(curl -skI "${R[@]}" "https://www.$D:8443/")
-echo "$headers" | grep -qi '^strict-transport-security:' || fail "HSTS absent"
+echo "$headers" | grep -qiE '^strict-transport-security: max-age=31536000; includeSubDomains; preload' \
+  || fail "HSTS absent ou sans includeSubDomains / preload"
 curl -skI "${R[@]}" "https://www.$D:8443/sw.js" | grep -qi '^cache-control: no-cache, no-store' || fail "sw.js mis en cache"
-curl -sk --tls-max 1.1 -o /dev/null "${R[@]}" "https://api.$D:8443/api/health" 2>/dev/null \
-  && fail "TLS 1.1 accepté (TLS 1.2 minimum attendu)"
-echo "   HSTS, Service Worker non mis en cache, TLS < 1.2 refusé"
+curl -sk --tls-max 1.2 -o /dev/null "${R[@]}" "https://api.$D:8443/api/health" 2>/dev/null \
+  && fail "TLS 1.2 accepté (TLS 1.3 uniquement attendu)"
+curl -sk --tlsv1.3 -o /dev/null "${R[@]}" "https://api.$D:8443/api/health" || fail "TLS 1.3 refusé"
+echo "   HSTS (preload), Service Worker non mis en cache, TLS 1.3 seul (TLS 1.2 refusé)"
 echo "== version saine : $(sed -n 's/^id=//p' "$W/VERSION") (WildFly $(sed -n 's/^wildfly=//p' "$W/VERSION"))"

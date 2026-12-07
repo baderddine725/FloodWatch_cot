@@ -15,7 +15,7 @@
 #             (deploy-release.sh), pas ici : la même archive sert la CI et la VM.
 #  Usage    : build-release.sh [id] [dossier-de-sortie]
 #             id : défaut = commit court (git), sinon horodatage
-#  Prérequis: JDK 21 et Maven 3.9 (CI : setup-java ; VM : install.sh)
+#  Prérequis: JDK 25 et Maven 3.9 (CI : setup-java ; VM : install.sh)
 # =============================================================================
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)

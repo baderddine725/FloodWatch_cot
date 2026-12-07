@@ -113,7 +113,7 @@ comme challenger évalué en ombre sur les mesures réelles, le promeut champion
 place, surveille la dérive et réapprend ; MLflow trace tout (`http://127.0.0.1:5000`). État :
 `GET /api/kpi/models`. Détails : § 3.8 de [`docs/ml-architecture.md`](docs/ml-architecture.md).
 
-**En ligne** : VM Azure Ubuntu 24.04, **sans Docker ni Nginx** — chaque composant est un service
+**En ligne** : VM Azure Ubuntu 26.04 LTS (Java 25, Node.js 26.14.0), **sans Docker ni Nginx** — chaque composant est un service
 systemd, WildFly (version fixée par `version.wildfly` du pom, provisionné depuis Maven Central) sert
 les PWA en HTTPS avec un certificat Let's Encrypt ; nom DuckDNS. Une commande :
 `backend/deploy/azure/install.sh` — § 0 de [`docs/deployment.md`](docs/deployment.md).

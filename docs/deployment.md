@@ -25,7 +25,7 @@ parent (seule source de vérité), y dépose `api-1.0.war` et le pilote JDBC. Mi
 
 1. `duckdns.org` : créer un nom, p. ex. `floodwatch-cot`, et garder le **jeton** (jamais dans le dépôt).
    DuckDNS fait pointer **tous les sous-noms** (`www.`, `admin.`, `api.`, `iam.`, `mqtt.`) vers la VM.
-2. Portail Azure → *Machines virtuelles → Créer* : image **Ubuntu Server 24.04 LTS**, 2 vCPU et
+2. Portail Azure → *Machines virtuelles → Créer* : image **Ubuntu Server 26.04 LTS**, 2 vCPU et
    **4 Gio au moins** (`B2als_v2`, `B2as_v2`, `B2s`…), authentification par **clé SSH**, ports
    entrants **22, 80, 443** ; puis *Mise en réseau → Ajouter une règle de port d'entrée* : **TCP 8883** ;
    et *Adresse IP publique → Configuration* : **Statique**.
@@ -39,8 +39,8 @@ bash install.sh floodwatch-cot.duckdns.org vous@exemple.tn      # le jeton DuckD
 
 Le script (`backend/deploy/azure/install.sh`, rejouable) :
 
-1. ajoute 2 Gio de swap et installe les paquets Ubuntu (Java 21, Maven, PostgreSQL, Mosquitto,
-   Node.js, Python, certbot) ;
+1. ajoute 2 Gio de swap et installe les paquets Ubuntu (Maven, PostgreSQL, Mosquitto, Python, certbot),
+   puis **Java 25** et **Node.js 26.14.0 LTS** (`azure/runtimes.sh`, versions fixées et vérifiées) ;
 2. crée le compte de service `floodwatch`, clone le dépôt dans `/opt/floodwatch/src` ;
 3. génère les secrets dans `/etc/floodwatch/floodwatch.env` (root:floodwatch, 640), gardés d'une
    exécution à l'autre ; crée le rôle et la base PostgreSQL ;
@@ -61,11 +61,36 @@ Le script (`backend/deploy/azure/install.sh`, rejouable) :
 | `https://api.floodwatch-cot.duckdns.org/api/health` | état de l'API |
 | `mqtts://floodwatch-cot.duckdns.org:8883` | broker des passerelles réelles (AC privée) |
 
+**Sécurité TLS (note SSL Labs) :**
+
+| Point | Réglage | Où |
+|---|---|---|
+| Protocole | **TLS 1.3 uniquement** (TLS 1.2 refusé), comme le broker MQTT Cloud | `middleware/wildfly/add-tls.cli` |
+| Suites | `TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`, `TLS_AES_128_GCM_SHA256` : toutes AEAD et à confidentialité persistante ; plus aucune suite CBC « WEAK » | `add-tls.cli` |
+| HSTS | `max-age=31536000; includeSubDomains; preload` | `middleware/wildfly/configure.cli` |
+| Contrôle | le test de fumée du CD refuse une version qui accepte TLS 1.2 ou n'envoie pas cet en-tête | `azure/smoke-test.sh` |
+
+Deux points ne se règlent **pas dans le code**, mais auprès du DNS et des navigateurs :
+
+- **HSTS Preloading** : `duckdns.org` figure dans la *Public Suffix List*, donc
+  `floodwatch-cot.duckdns.org` peut être inscrit. Une fois la version déployée, le propriétaire du nom
+  le soumet sur <https://hstspreload.org> (vérification automatique de l'en-tête et de la redirection).
+  L'inscription n'apparaît dans Chrome, Edge et Firefox qu'après leurs prochaines versions (quelques
+  semaines à quelques mois). Elle est **difficile à retirer** : tous les sous-noms devront rester en HTTPS.
+- **DNS CAA** : un enregistrement CAA dit quelles autorités ont le droit d'émettre un certificat pour
+  le nom. DuckDNS ne permet de créer que des enregistrements A, AAAA et TXT : **pas de CAA possible sur
+  un nom DuckDNS**. Il faut un nom de domaine à soi (ou une zone Azure DNS) et y ajouter :
+  ```
+  floodwatch.example.tn.  CAA  0 issue "letsencrypt.org"
+  floodwatch.example.tn.  CAA  0 iodef "mailto:securite@example.tn"
+  ```
+  puis relancer `install.sh` avec ce nom à la place du nom DuckDNS.
+
 **Exploitation :** `systemctl list-units 'floodwatch-*'`, `journalctl -u floodwatch-wildfly -f`,
 journaux d'accès dans `/var/log/floodwatch/wildfly/`. MLflow et Node-RED par tunnel SSH :
 `ssh -L 5000:127.0.0.1:5000 -L 1880:127.0.0.1:1880 azureuser@<ip>`.
 
-**Essai local du script** (sans VM) : dans un conteneur Ubuntu 24.04 avec systemd,
+**Essai local du script** (sans VM) : dans un conteneur Ubuntu 26.04 avec systemd,
 `LOCAL_SRC=<copie du dépôt> PUBLIC=0 bash install.sh <nom> <courriel>` installe tout sauf DuckDNS,
 Let's Encrypt et le pare-feu.
 

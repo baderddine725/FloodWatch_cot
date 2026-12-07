@@ -25,9 +25,10 @@
     </modules>
 
     <properties>
-        <!-- Java 21 LTS : WildFly 42 ne revendique la compatibilité Jakarta EE 11 que
+        <!-- Java 25 LTS : version recommandée par WildFly (testé sur 17, 21 et 25). WildFly 42 ne
+             revendique toutefois la compatibilité Jakarta EE 11 (TCK) que
              sur Java SE 17 et 21 (Java 25 fonctionne mais sort du TCK EE 11). -->
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jakartaee.version>11.0.0</jakartaee.version>
         <microprofile.bom.version>7.1</microprofile.bom.version>

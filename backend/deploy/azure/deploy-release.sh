@@ -3,7 +3,7 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : backend/deploy/azure/deploy-release.sh
 #  Équipe   : FloodWatch – Guesmi Baderddine
-#  Version  : 1.0 – 2026-11-30
+#  Version  : 1.1 – 2026-12-07   (Java 25 assuré par runtimes.sh avant la bascule)
 #  Rôle     : installe une version (archive de build-release.sh) sur la VM, SANS COUPURE LONGUE
 #             ET AVEC RETOUR ARRIÈRE :
 #               1. extraction dans /opt/floodwatch/releases/<id> ;
@@ -33,6 +33,11 @@ PREV=$(readlink "$LINK" 2>/dev/null || true)
 [ "$PREV" != "$RELEASES/$ID/wildfly" ] || ID="$ID-$(date -u +%Y%m%d%H%M%S)"
 DIR=$RELEASES/$ID
 log() { printf '[deploy %s] %s\n' "$ID" "$*"; }
+
+# Java 25 présent avant de configurer et de démarrer une version compilée pour lui (idempotent ;
+# couvre aussi une VM dont update-services.sh date d'avant runtimes.sh)
+RUNTIMES=/opt/floodwatch/src/backend/deploy/azure/runtimes.sh
+[ ! -f "$RUNTIMES" ] || bash "$RUNTIMES"
 
 # ---------------------------------------------------------------- 1. extraction
 # (dossiers .tmp laissés par une installation interrompue : supprimés)

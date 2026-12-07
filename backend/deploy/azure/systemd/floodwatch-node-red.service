@@ -13,7 +13,8 @@ EnvironmentFile=/etc/floodwatch/floodwatch.env
 Environment=TZ=UTC
 Environment=GATEWAY_DIR=/opt/floodwatch/src/backend/gateway
 Environment=NODE_RED_USER_DIR=/var/lib/floodwatch/node-red
-# npm -g d'Ubuntu installe sous /usr/local ; NODE_PATH : settings.js y trouve bcryptjs (fourni avec Node-RED)
+# Node.js 26.14.0 officiel sous /usr/local (runtimes.sh) : npm -g y installe Node-RED ;
+# NODE_PATH : settings.js y trouve bcryptjs (fourni avec Node-RED)
 Environment=NODE_PATH=/usr/local/lib/node_modules/node-red/node_modules
 ExecStart=/usr/local/bin/node-red --settings /opt/floodwatch/src/backend/gateway/node-red/settings.js
 Restart=on-failure

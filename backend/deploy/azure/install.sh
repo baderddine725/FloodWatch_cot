@@ -3,8 +3,8 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : backend/deploy/azure/install.sh
 #  Équipe   : FloodWatch – Guesmi Baderddine
-#  Version  : 1.0 – 2026-11-30
-#  Rôle     : installation PUBLIQUE complète sur une VM Azure Ubuntu 24.04, SANS DOCKER :
+#  Version  : 1.1 – 2026-12-07   (Ubuntu 26.04 LTS, Java 25, Node.js 26.14.0 : runtimes.sh)
+#  Rôle     : installation PUBLIQUE complète sur une VM Azure Ubuntu 26.04 LTS, SANS DOCKER :
 #             chaque composant est un service systemd natif.
 #
 #               floodwatch-wildfly      WildFly (Maven Central) : API, PWA, TLS sur 80/443
@@ -16,7 +16,7 @@
 #               floodwatch-mlflow       suivi MLOps, 127.0.0.1:5000
 #               floodwatch-trainer      cycle MLOps
 #
-#             Étapes : swap ; paquets ; compte « floodwatch » ; dépôt ; secrets ; PostgreSQL ;
+#             Étapes : swap ; paquets ; compte « floodwatch » ; dépôt + Java 25 / Node.js 26 ; secrets ; PostgreSQL ;
 #             AC privée MQTT ; environnements Python et Node-RED ; services ; WildFly (version
 #             construite ici, puis deploy-release.sh) ; DuckDNS ; Let's Encrypt ; pare-feu.
 #             Rejouable : chaque étape garde ce qui existe (secrets, certificats, données).
@@ -49,10 +49,13 @@ if ! swapon --show | grep -q .; then
 fi
 
 # ------------------------------------------------------------------ 2. paquets
-step "2/12 Paquets Ubuntu (Java 21, Maven, PostgreSQL, Mosquitto, Node.js, Python, certbot)"
+step "2/12 Paquets Ubuntu (Maven, PostgreSQL, Mosquitto, Python, certbot)"
+. /etc/os-release
+[ "$VERSION_ID" = "26.04" ] || echo ">> attention : Ubuntu $VERSION_ID détecté, version cible 26.04 LTS" >&2
 apt-get update -q
-apt-get install -y -q openjdk-21-jdk-headless maven postgresql mosquitto mosquitto-clients \
-  nodejs npm python3-venv python3-pip certbot git curl openssl ufw cron >/dev/null
+# Java 25 et Node.js 26.14.0 sont installés à l'étape 4 par runtimes.sh (versions du projet)
+apt-get install -y -q maven postgresql mosquitto mosquitto-clients \
+  python3-venv python3-pip certbot git curl openssl xz-utils ufw cron >/dev/null
 # Le service Mosquitto du paquet est remplacé par nos deux brokers
 systemctl disable --now mosquitto >/dev/null 2>&1 || true
 
@@ -78,6 +81,8 @@ else
 fi
 install -m 755 "$SRC/backend/deploy/azure/deploy-release.sh" "$SRC/backend/deploy/azure/cert-hook.sh" \
   "$SRC/backend/deploy/azure/update-services.sh" /opt/floodwatch/bin/
+# Java 25 (WildFly, Maven) et Node.js 26.14.0 (Node-RED), aux versions fixées dans runtimes.sh
+bash "$SRC/backend/deploy/azure/runtimes.sh"
 
 # ------------------------------------------------------------------ 5. configuration et secrets
 step "5/12 Configuration $ENV_FILE (secrets aléatoires, gardés d'une exécution à l'autre)"

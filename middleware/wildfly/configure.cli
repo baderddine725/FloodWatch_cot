@@ -2,7 +2,7 @@
 #  Module   : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
 #  Fichier  : middleware/wildfly/configure.cli
 #  Équipe   : FloodWatch – Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed
-#  Version  : 3.0 – 2026-11-30   (WildFly 42, Jakarta EE 11)
+#  Version  : 3.1 – 2026-12-07   (WildFly 42, Jakarta EE 11 ; HSTS « preload »)
 #  Rôle     : configuration de base du serveur, commune à tous les hôtes virtuels :
 #              1. source de données PostgreSQL (variables DB_*) ;
 #              2. MicroProfile Config ;
@@ -52,7 +52,9 @@ batch
 /subsystem=undertow/server=default-server/host=default-host:undefine-attribute(name=alias)
 
 # ---- filtres de sécurité -----------------------------------------------------
-/subsystem=undertow/configuration=filter/response-header=hsts-header:add(header-name="Strict-Transport-Security",header-value="max-age=31536000; includeSubDomains")
+# « preload » : le domaine peut être inscrit sur hstspreload.org (liste HSTS des navigateurs).
+# Conditions remplies : max-age >= 1 an, includeSubDomains, HTTP redirigé vers HTTPS sur le même hôte.
+/subsystem=undertow/configuration=filter/response-header=hsts-header:add(header-name="Strict-Transport-Security",header-value="max-age=31536000; includeSubDomains; preload")
 /subsystem=undertow/configuration=filter/response-header=content-type-options:add(header-name="X-Content-Type-Options",header-value="nosniff")
 /subsystem=undertow/configuration=filter/response-header=referrer-policy:add(header-name="Referrer-Policy",header-value="strict-origin-when-cross-origin")
 /subsystem=undertow/configuration=filter/response-header=frame-options:add(header-name="X-Frame-Options",header-value="DENY")
