@@ -61,7 +61,7 @@ jobs:
         run: |
           [ -n "$HOST" ] || { echo "::error::secrets AZURE_VM_* absents : lancer backend/deploy/azure/setup-cd.sh sur la VM"; exit 1; }
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
