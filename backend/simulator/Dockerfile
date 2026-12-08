@@ -8,7 +8,7 @@
 #              Configuration par variables SIM_* (voir fwsim/config.py), registre des stations
 #              monté sur /gateway/stations.json.
 # =============================================================================
-FROM python:3.12-slim
+FROM python:3.13-slim
 ENV PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8 PYTHONDONTWRITEBYTECODE=1 \
     LOG_FORMAT=json SIM_HEALTH_PORT=8081
 WORKDIR /app
