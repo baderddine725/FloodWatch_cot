@@ -14,7 +14,7 @@
 # =============================================================================
 
 # ---- 1. Compilation Maven, tests unitaires et provisionnement de WildFly ----
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /src
 COPY pom.xml .
 COPY core/pom.xml core/pom.xml
