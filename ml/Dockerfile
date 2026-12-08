@@ -6,7 +6,7 @@
 #  Boucle : évaluation en service -> promotion -> surveillance -> réapprentissage (ml/forecast/pipeline.py).
 #  Lit PostgreSQL en lecture seule, écrit dans ML_HOME (volume partagé, lu par l'API) et dans MLflow.
 # =============================================================================
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 COPY backend/simulator/requirements.txt backend/simulator/requirements.txt
