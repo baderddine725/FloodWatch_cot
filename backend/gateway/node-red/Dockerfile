@@ -10,7 +10,7 @@
 #              pour Node 26 : Node-RED est installé ici sur l'image node officielle, à la
 #              version de node-red/package.json (la même que sur la VM Azure).
 # =============================================================================
-FROM node:26.14.0-trixie-slim
+FROM node:26.15.0-trixie-slim
 COPY node-red/package.json /tmp/node-red-package.json
 RUN NR=$(node -p "require('/tmp/node-red-package.json').dependencies['node-red']") \
  && npm install -g --omit=dev --no-fund --no-audit "node-red@$NR" \
