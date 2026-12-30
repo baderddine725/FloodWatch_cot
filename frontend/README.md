@@ -20,8 +20,8 @@ Les deux parties sont **servies par WildFly** (hôtes virtuels Undertow, voir
 
 | Partie | URL | Public | Rôle |
 |---|---|---|---|
-| **front-office** (`frontoffice/`) | `https://www.<domaine>/` | tout le monde, sans compte | état des routes, alertes dans un rayon, favoris, notifications |
-| **back-office** (`backoffice/`) | `https://admin.<domaine>/` | `OPERATOR`, `ADMIN` | supervision, alertes et acquittement, commandes, historique, configuration |
+| **front-office** (`frontoffice/`) | `https://www.<domaine>/` | tout le monde, compte facultatif | état des routes, alertes dans un rayon, bulletin FR/AR, favoris (synchronisés avec un compte), notifications |
+| **back-office** (`backoffice/`) | `https://admin.<domaine>/` | `OPERATOR`, `ADMIN` | supervision, alertes et acquittement, commandes, historique, bulletins, configuration, simulation (`ADMIN`) |
 
 Chaque partie a son manifeste (`manifest.webmanifest`, `theme_color #0B4F8A`), son Service Worker de
 portée `/` sur son propre nom, et s'installe indépendamment. Comme les origines sont distinctes, les
@@ -43,7 +43,7 @@ frontend/
     js/config.js           déduction des 4 origines (www/admin/api/iam), mode démo, ?perf=1
     js/api.js              client REST : Bearer JWT, If-Match/ETag, erreurs en français,
                            routage /auth/** vers iam.<domaine>
-    js/auth.js             login, /auth/me, rôles, échéance du jeton
+    js/auth.js             inscription, login, /auth/me, rôles, échéance du jeton
     js/realtime.js         WSS /ws/live (?token=), reconnexion à délai croissant, mesure de latence
     js/store.js            état observable (patron Observer) alimenté par REST + WebSocket
     js/push.js             clé VAPID, PushManager.subscribe, POST /api/push/subscriptions
@@ -52,9 +52,11 @@ frontend/
     js/icons.js            icônes Lucide (ISC) en SVG inline
     js/components/         carte Leaflet, courbes SVG, pastilles, modales, toasts
     js/demo.js             backend simulé (?demo=1 uniquement, jamais chargé sinon)
+    js/components/bulletin.js  texte d'un bulletin en français ou en arabe (lang, dir)
     vendor/                Leaflet 1.9.4 (BSD-2), police Inter (OFL)
   frontoffice/             espace citoyen  : index.html, manifest, sw.js, css/citizen.css, js/ (app, vues)
   backoffice/              espace pilotage : index.html, manifest, sw.js, css/pilotage.css, js/ (app, coquille, vues)
+  tests/                   tests `node --test` des règles du compte et de la fusion des préférences (non publiés)
 ```
 
 Rendu : des fonctions JavaScript produisent le HTML (valeurs échappées par `esc()`), le routage se fait
@@ -74,10 +76,40 @@ jour quand un message temps réel la concerne.
 | Indicateurs | `GET /api/kpi?days=` ou `?from=&to=` |
 | Comptes | `GET/POST /api/users`, `PUT/DELETE /api/users/{id}` |
 | Push | `GET /api/push/public-key`, `POST/DELETE /api/push/subscriptions` |
+| Inscription | `POST /api/auth/register` `{fullName, username, email, password}` → 201 ; 400, 409, 429 |
+| Préférences | `GET/PUT /api/me/preferences` `{favorites, radiusKm}` |
+| Simulation | `POST /api/simulation/scenario` `{scenario}` → 202 `{scenario, stations: [codes]}` |
+| Explication | `POST /api/assistant/explain` `{station}` → `{text, source: llm \| fallback, facts, generatedAt}` |
+| Bulletins | `GET /api/bulletins` (publiés), `GET ?status=all`, `POST`, `PUT /{id}`, `POST /{id}/publish` |
 | Temps réel | `wss://<hôte>/ws/live` (public) ou `?token=<jwt>` (opérateurs : + `alert`, `command`) |
 
 Le front **n'invente ni ne recalcule** aucune règle métier : niveaux, prédiction, indice de risque, état
 de la route (`roadOpen`) et automatismes viennent du serveur.
+
+### Routes à fournir par le middleware
+
+Les cinq dernières routes REST ci-dessus (inscription à bulletins) n'existent pas encore côté serveur. En attendant, le
+front affiche « pas encore disponible sur ce serveur » sur une réponse 404 ou 405, et tout est utilisable avec `?demo=1`.
+Points à respecter :
+
+- **Inscription** : identifiant de 3 à 50 caractères `[A-Za-z0-9._-]`, mot de passe de 8 caractères minimum, rôle
+  `CITIZEN` imposé par le serveur. Le message d'erreur contient `username`, `email` ou `password` : le front place alors
+  l'erreur sous le bon champ (`username already exists`, `email already exists`, `invalid email`).
+- **Profil** : `/auth/me` et `user` de `/auth/login` ajoutent `email` et `lastLoginAt`.
+- **Préférences** : `radiusKm` vaut `null` si rien n'a été enregistré. `PUT` renvoie les préférences enregistrées et ignore
+  les codes de stations inconnus au lieu de refuser la requête.
+- **Simulation** : `scenario` vaut `calm`, `drizzle`, `storm`, `flash`, `fault` ou `season`. Le serveur ne vise que les
+  stations dont le firmware commence par `sim-`, sans les passer en mode manuel.
+- **Explication** : clés de `facts` affichées en clair : `alertLevel`, `levelCm`, `levelPct`, `slopeCmPerMin`, `rain`,
+  `minutesToOverflow`, `barrier`, `alertReasons`. Réponse attendue en moins de 20 s.
+- **Bulletins** : `{id, textFr, textAr, status: DRAFT | PUBLISHED, author, createdAt, publishedAt}`. `POST /bulletins` sans
+  corps crée le brouillon ; `?status=all` est réservé à `OPERATOR` et `ADMIN` ; modifier un bulletin publié renvoie 409.
+
+## Tests
+
+```bash
+cd frontend && node --test "tests/*.test.mjs"
+```
 
 ## Lancer en local
 
@@ -121,6 +153,7 @@ cd frontend && python -m http.server 8080
 Ouvrir `http://localhost:8080/frontoffice/?demo=1` et `http://localhost:8080/backoffice/?demo=1` : un
 middleware simulé dans le navigateur reproduit les mêmes formats JSON (deux stations, orage toutes les 6 min).
 Comptes : `operator` / `operator123!`, `admin` / `admin123!`. Sortir avec `?demo=0`.
+Les comptes, préférences et bulletins créés en démonstration sont gardés en mémoire et disparaissent au rechargement.
 
 ## Mesurer la latence (objectif < 3 s mesure → affichage)
 
@@ -139,7 +172,7 @@ puis mesurer entre le passage au rouge (journal de l'API) et l'apparition de la 
 - Le Service Worker met en cache l'enveloppe (HTML, CSS, JS, icônes, police, Leaflet) et une partie des
   tuiles OpenStreetMap. L'API étant sur une autre origine, ses réponses ne passent jamais par le cache.
 - Les applications enregistrent les dernières données dans IndexedDB (stations, alertes et points des
-  30 dernières minutes pour le back-office ; stations pour le front-office) et les réaffichent avec le bandeau
+  30 dernières minutes pour le back-office ; stations et dernier bulletin pour le front-office) et les réaffichent avec le bandeau
   « Données mémorisées » quand le serveur est injoignable.
 - Commandes, changement de mode, acquittements et configuration sont désactivés hors connexion.
 - Les données du back-office sont effacées à la déconnexion (poste potentiellement partagé).

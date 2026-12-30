@@ -22,10 +22,26 @@ dans l'onglet « Historique ».
 - Chaque commande est suivie : en attente, acquittée, ou échec (station hors ligne, délai dépassé, verrou de sécurité).
 - **Administrateurs** : nom, adresse, seuils et périodes. L'enregistrement publie la configuration vers la station.
 
+- **Expliquer la situation** : résumé en français de l'état de la station, avec les valeurs utilisées. La mention
+  « Texte généré par IA, à vérifier » ou « Texte automatique » indique d'où vient le texte.
+- Le badge **Station simulée** distingue les stations du simulateur des vraies stations.
+
+## Bulletins
+« Préparer un bulletin » crée un brouillon en français et en arabe. Relisez-le, corrigez-le, vérifiez l'aperçu,
+puis publiez. Le texte arabe doit être relu par une personne qui parle arabe. Un bulletin publié est visible par
+tous les citoyens et ne peut plus être modifié.
+
+## Simulation (administrateurs)
+Choisissez un scénario : temps calme, pluie faible, orage, crue éclair, capteur en panne ou saison des pluies.
+Une confirmation est demandée avant les scénarios qui créent de vraies alertes et notifications. Seules les
+stations simulées sont concernées. « Retour à la normale » relance la saison des pluies, le mode habituel.
+Une station en mode **Manuel** ne ferme pas sa barrière toute seule : repassez-la en **Auto** avant la démonstration.
+
 ## KPI
 Délai détection → fermeture (objectif < 5 s), durée de fermeture, disponibilité par station,
 inondations par station, alertes par niveau et par type, taux d'acquittement des commandes (24 h, 7 j, 30 j).
 
 ## Comptes (administrateurs) et réglages
-Créez, désactivez ou supprimez des comptes opérateur ou administrateur. Dans « Réglages », activez les
+Créez, désactivez ou supprimez des comptes opérateur ou administrateur. Les comptes créés par les citoyens
+apparaissent avec le rôle « Citoyen », sans accès au pilotage. Dans « Réglages », activez les
 notifications pour recevoir toutes les alertes sur cet appareil et envoyez une notification de test.

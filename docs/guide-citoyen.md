@@ -21,5 +21,16 @@ dernière mise à jour. Touchez un point pour le centrer sur la carte.
 autorisez la localisation et les notifications. Vous serez prévenu dès qu'un passage proche passe en orange
 ou en rouge, puis lorsqu'il rouvre. Le même bouton désactive les alertes.
 
+**Créer un compte (facultatif)** : touchez l'icône du profil en haut, puis « Créer un compte ». Le compte garde vos
+favoris et votre rayon d'alerte, et les retrouve sur vos autres appareils. Votre position n'y est jamais enregistrée.
+La page « Mon compte » affiche vos informations, l'état de la synchronisation et le bouton « Se déconnecter ».
+À la déconnexion, les favoris enregistrés dans le compte sont retirés de l'appareil. La carte et les alertes
+fonctionnent sans compte.
+
+**Lire le bulletin** : le dernier bulletin publié s'affiche en haut de l'onglet « Alertes », en français ou en arabe.
+Il reste lisible hors connexion, avec sa date.
+
+**Station simulée** : ce badge signale une station de démonstration. Ses mesures ne viennent pas d'un vrai capteur.
+
 **Hors connexion** : l'application affiche les dernières informations connues avec un bandeau
 « Hors connexion ». Respectez toujours la signalisation sur place et les consignes de la protection civile (198).

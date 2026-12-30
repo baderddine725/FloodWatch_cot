@@ -30,6 +30,20 @@ parent (seule source de vérité), y dépose `api-1.0.war` et le pilote JDBC. Mi
    entrants **22, 80, 443** ; puis *Mise en réseau → Ajouter une règle de port d'entrée* : **TCP 8883** ;
    et *Adresse IP publique → Configuration* : **Statique**.
 
+**Avec un nom de domaine à soi** (p. ex. `floodwatch-supcom.me`) : l'étape DuckDNS disparaît. Chez le bureau
+d'enregistrement, supprimer les enregistrements de parking, puis créer :
+
+| Type | Nom | Valeur |
+|---|---|---|
+| A | `@` | adresse IP publique de la VM |
+| A | `*` | la même adresse (couvre `www`, `admin`, `api`, `iam` et `mqtt`) |
+| CAA | `@` | `0 issue "letsencrypt.org"` |
+
+Attendre que `nslookup www.floodwatch-supcom.me` renvoie l'adresse de la VM, puis lancer
+`bash install.sh floodwatch-supcom.me vous@exemple.tn` : aucun jeton n'est demandé, le certificat et WildFly
+utilisent ce nom. Il n'y a pas de mise à jour automatique de l'adresse : garder une IP **statique**. Le nom doit
+être renouvelé avant son échéance. *Procédure déduite de `install.sh`, pas encore exécutée avec ce domaine.*
+
 **Sur la VM** (`ssh -i <clé.pem> azureuser@<ip-publique>`) :
 
 ```bash
