@@ -13,13 +13,14 @@ import { api } from '/shared/js/api.js';
 import { session } from '/shared/js/auth.js';
 import { demo } from '/shared/js/config.js';
 import {
-  ACTUATORS, ALERT_TYPES, COMMAND_STATES, LEVELS, STATION_TYPES, VALUES, commandState, esc, levelOf, num, rainText, time,
+  ACTUATORS, ALERT_TYPES, COMMAND_STATES, LEVELS, STATION_TYPES, VALUES, commandState, esc, isSimulated, levelOf, num, rainText, time,
 } from '/shared/js/format.js';
 import { icon } from '/shared/js/icons.js';
 import { badge } from '/shared/js/components/badge.js';
 import { createLineChart, toPoints } from '/shared/js/components/chart.js';
 import { toast, toastError } from '/shared/js/components/toast.js';
 import { ACTUATOR_DEFS, latestCommand, openCommandModal, stateLabel } from '../commands.js';
+import { mountExplanation } from '../explanation.js';
 import { openStationForm } from '../station-form.js';
 import { alertTypeChip, emptyState, onFrame, pageHeading, redBanner } from '../ui.js';
 
@@ -67,6 +68,7 @@ export function mountStation(main, ctx, code) {
       </div>
       <div class="detail-side">
         <section class="card prediction" data-prediction></section>
+        <section class="card" data-explanation></section>
         <section class="card commands" data-commands></section>
         <section class="card diagnostic" data-diagnostic></section>
       </div>
@@ -88,7 +90,7 @@ export function mountStation(main, ctx, code) {
       eyebrow: `${s.code} · ${(STATION_TYPES[s.type] ?? s.type).toUpperCase()}${s.address ? ` · ${s.address.toUpperCase()}` : ''}`,
       title: s.name,
       subtitle: 'Mesures en direct, prévisions et pilotage des équipements.',
-      actions: `${session.isAdmin ? `<button type="button" class="button" data-configure>${icon('Settings2', 15)} Configurer</button>` : ''}${badge(levelOf(s))}`,
+      actions: `${session.isAdmin ? `<button type="button" class="button" data-configure>${icon('Settings2', 15)} Configurer</button>` : ''}${isSimulated(s) ? '<span class="fw-simulated">Station simulée</span>' : ''}${badge(levelOf(s))}`,
     });
     document.title = `${s.name} · FloodWatch Pilotage`;
   }
@@ -285,6 +287,7 @@ export function mountStation(main, ctx, code) {
   loadCommands();
 
   const unsubscribers = [
+    mountExplanation($('[data-explanation]'), code),
     store.subscribe('stations', (c) => { if (!c || c === code) renderAll(); else $('[data-banner]').innerHTML = redBanner([...store.state.stations.values()]); }),
     store.subscribe('commands', renderCommandsLater),
     store.subscribe('alerts', renderCommandsLater),

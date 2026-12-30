@@ -117,3 +117,46 @@
 .offline-banner strong{font-weight:650}
 .offline-banner>svg{flex-shrink:0;color:#7d8c99}
 .dark .offline-banner{background:#1e2c3d;color:#b7c4d2;border-color:var(--border)}
+
+/* Simulation : une carte par scénario */
+.sim-last{margin:0 0 16px;font-size:12px;color:var(--text)}
+.sim-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:22px}
+.sim-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px}
+.sim-card>p{font-size:12px;line-height:1.6;color:var(--text)}
+.sim-card>.button{margin-top:auto;font-size:12px}
+.sim-state,.explain-body dd{display:inline-block}
+.sim-state::first-letter,.explain-body dd::first-letter{text-transform:uppercase}
+.dark .sim-card>.button:not(.danger){color:var(--text)}
+.sim-card.chosen{border-color:#4f9bd8;box-shadow:0 0 0 2px #4f9bd855}
+main>div>.warning-note{margin:0 0 14px;font-size:12px}
+@media(max-width:1000px){.sim-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Explication de la situation */
+.explain-body{padding:16px 19px 19px;font-size:12px;line-height:1.7}
+.explain-body h3,.bulletin-body h3{margin:16px 0 6px;font-size:12px;font-weight:600}
+.explain-body .button{margin-top:14px;font-size:12px}
+.explain-body .diag-list{padding:0;font-size:12px}
+.explain-text{font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
+.explain-source,.explain-error,.explain-wait{display:flex;align-items:flex-start;gap:7px;margin-top:10px;color:#4a6f93}
+.explain-source.ai{color:#94610f}
+.explain-error{color:#c53b44}
+.explain-source>svg,.explain-error>svg,.explain-wait>svg{flex-shrink:0;margin-top:3px}
+.dark .explain-source{color:#9cc0e2}
+.dark .explain-source.ai{color:#e8bd76}
+.dark .explain-error{color:#f29ba1}
+
+/* Bulletins : liste et relecture */
+.bulletin-layout{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2fr);gap:18px;align-items:start}
+.bulletin-row{display:grid;gap:7px;justify-items:start;width:100%;padding:14px 19px;text-align:left;border-bottom:1px solid var(--border)}
+.bulletin-row:hover,.bulletin-row.active{background:var(--soft)}
+.bulletin-row.active{box-shadow:inset 3px 0 #4f9bd8}
+.bulletin-row strong{font-size:12px;font-weight:600}
+.bulletin-row small{font-size:12px;color:var(--muted)}
+.bulletin-body{padding:4px 19px 19px}
+.bulletin-body .warning-note{margin-bottom:18px;font-size:12px}
+.bulletin-body .form-label{font-size:12px}
+.bulletin-body textarea{font-size:14px;line-height:1.7}
+.bulletin-body textarea[lang=ar]{font-size:16px}
+.bulletin-preview{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:16px;border:1px solid var(--border);border-radius:9px;background:var(--soft)}
+.bulletin-error{margin-top:14px;font-size:12px}
+@media(max-width:1100px){.bulletin-layout,.bulletin-preview{grid-template-columns:minmax(0,1fr)}}

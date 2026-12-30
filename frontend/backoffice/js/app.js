@@ -20,9 +20,11 @@ import { createStore } from '/shared/js/store.js';
 import { closeToast, toast } from '/shared/js/components/toast.js';
 import { createShell, renderSkeleton } from './shell.js';
 import { mountAlerts } from './views/alerts.js';
+import { mountBulletins } from './views/bulletins.js';
 import { mountDashboard } from './views/dashboard.js';
 import { mountHistory } from './views/history.js';
 import { renderLogin } from './views/login.js';
+import { mountSimulation } from './views/simulation.js';
 import { mountStation } from './views/station.js';
 import { mountStations } from './views/stations.js';
 import { mountUsers } from './views/users.js';
@@ -50,7 +52,9 @@ const PAGES = [
   { id: 'dashboard', label: 'Tableau de bord', icon: 'LayoutDashboard', mount: mountDashboard },
   { id: 'alerts', label: 'Alertes', icon: 'Bell', mount: mountAlerts },
   { id: 'history', label: 'Historique', icon: 'History', mount: mountHistory },
+  { id: 'bulletins', label: 'Bulletins', icon: 'Globe2', mount: mountBulletins },
   { id: 'stations', label: 'Stations', icon: 'Radio', mount: mountStations, admin: true },
+  { id: 'simulation', label: 'Simulation', icon: 'SlidersHorizontal', mount: mountSimulation, admin: true },
   { id: 'users', label: 'Utilisateurs', icon: 'Users', mount: mountUsers, admin: true },
 ];
 

@@ -15,11 +15,11 @@ import { dateTime, esc } from '/shared/js/format.js';
 import { icon } from '/shared/js/icons.js';
 import { confirmDialog, openModal } from '/shared/js/components/modal.js';
 import { toast, toastError } from '/shared/js/components/toast.js';
-import { emptyState, initials, pageHeading, roleLabel } from '../ui.js';
+import { emptyState, initials, pageHeading } from '../ui.js';
 
 /**
  * Page « Utilisateurs » de la maquette (administrateurs) : GET/POST /api/users,
- * PUT/DELETE /api/users/{id}. Les rôles sont transmis par leur nom (OPERATOR, ADMIN) ; le serveur
+ * PUT/DELETE /api/users/{id}. Les rôles sont transmis par leur nom (CITIZEN, OPERATOR, ADMIN) ; le serveur
  * les stocke en masque de bits.
  *
  * ÉCARTS MAQUETTE / API : pas d'adresse e-mail ni d'invitation par courriel. La création d'un
@@ -28,7 +28,17 @@ import { emptyState, initials, pageHeading, roleLabel } from '../ui.js';
  */
 
 /** Rôles proposés (un administrateur garde aussi le rôle opérateur, comme les comptes initiaux). */
-const ROLE_SETS = { OPERATOR: ['OPERATOR'], ADMIN: ['ADMIN', 'OPERATOR'] };
+const ROLE_SETS = { CITIZEN: ['CITIZEN'], OPERATOR: ['OPERATOR'], ADMIN: ['ADMIN', 'OPERATOR'] };
+
+/** Libellés du choix de rôle, du moins au plus de droits. */
+const ROLE_LABELS = { CITIZEN: 'Citoyen', OPERATOR: 'Opérateur', ADMIN: 'Administrateur' };
+
+/**
+ * Rôle principal d'un compte.
+ * @param {{roles?: string[]}} user UserDto
+ * @returns {'CITIZEN'|'OPERATOR'|'ADMIN'} rôle
+ */
+const mainRole = (user) => ['ADMIN', 'OPERATOR'].find((r) => user.roles?.includes(r)) ?? 'CITIZEN';
 
 /**
  * Ouvre la création de compte (InviteModal de la maquette, adaptée à l'API).
@@ -96,8 +106,8 @@ export function mountUsers(main, ctx) {
     actions: `<button type="button" class="button primary" data-create>${icon('Plus', 16)} Créer un compte</button>`,
   })}
     <section class="card table-card">
-      <div class="table-toolbar"><div><h2>Membres de l’équipe <span class="neutral-count" data-total></span></h2>
-        <p class="muted">Les opérateurs supervisent le réseau. Les administrateurs le configurent.</p></div></div>
+      <div class="table-toolbar"><div><h2>Comptes <span class="neutral-count" data-total></span></h2>
+        <p class="muted">Les opérateurs supervisent le réseau. Les administrateurs le configurent. Les citoyens n’ont pas accès au pilotage.</p></div></div>
       <div class="table-scroll"><table>
         <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Statut</th><th>Créé le</th><th>Accès</th></tr></thead>
         <tbody data-rows></tbody></table><div data-empty></div></div>
@@ -108,12 +118,10 @@ export function mountUsers(main, ctx) {
     main.querySelector('[data-total]').textContent = users.length;
     main.querySelector('[data-rows]').innerHTML = users.map((u) => {
       const self = u.username === me?.username;
-      const admin = u.roles.includes('ADMIN');
       return `<tr><td><div class="user-cell"><span class="avatar">${esc(initials(u.fullName || u.username))}</span>
           <div><strong>${esc(u.fullName || u.username)}${self ? '<span class="you-badge">Vous</span>' : ''}</strong><small>@${esc(u.username)}</small></div></div></td>
         <td><select class="role-select" data-role="${esc(u.id)}" aria-label="Rôle de ${esc(u.username)}" ${self ? 'disabled title="Vous ne pouvez pas modifier votre propre rôle"' : ''}>
-          <option value="OPERATOR" ${admin ? '' : 'selected'}>Opérateur</option><option value="ADMIN" ${admin ? 'selected' : ''}>Administrateur</option></select>
-          ${u.roles.includes('OPERATOR') || admin ? '' : `<small>${esc(roleLabel(u))}</small>`}</td>
+          ${Object.entries(ROLE_LABELS).map(([role, label]) => `<option value="${role}" ${mainRole(u) === role ? 'selected' : ''}>${label}</option>`).join('')}</select></td>
         <td><span class="badge ${u.enabled ? 'green' : 'offline'}"><span class="tiny-dot"></span>${u.enabled ? 'Actif' : 'Désactivé'}</span></td>
         <td>${dateTime(u.createdAt)}</td>
         <td><div class="table-actions"><button type="button" class="button" data-toggle="${esc(u.id)}" ${self ? 'disabled' : ''}>${u.enabled ? 'Désactiver' : 'Réactiver'}</button>
@@ -173,7 +181,7 @@ export function mountUsers(main, ctx) {
   main.addEventListener('change', (e) => {
     const select = e.target.closest('[data-role]');
     const user = users.find((u) => u.id === select?.dataset.role);
-    if (user) update(user, { roles: ROLE_SETS[select.value] }, `Rôle mis à jour : ${user.fullName || user.username} est ${select.value === 'ADMIN' ? 'administrateur' : 'opérateur'}.`);
+    if (user) update(user, { roles: ROLE_SETS[select.value] }, `Rôle mis à jour : ${user.fullName || user.username} est ${ROLE_LABELS[select.value].toLowerCase()}.`);
   });
 
   load();
