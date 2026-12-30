@@ -182,3 +182,44 @@ body[data-application='accueil'],body[data-application='citoyen'],body[data-appl
 /* Correction de la maquette : sur grand écran, la navigation est dans l'en-tête ; une règle plus
    loin dans la feuille d'origine réaffichait aussi la barre du bas (navigation en double). */
 @media (min-width: 901px) { .c-bottom-nav { display: none; } }
+
+/* Compte du citoyen : formulaires, profil et synchronisation */
+.c-header-switch.is-signed-in{border-color:#bfd6ea;background:#edf4fb;color:#0b4f8a}
+.c-account{max-width:620px}
+.c-account h1:focus{outline:none}
+.c-form{padding:22px 20px}
+.c-field{margin-bottom:18px}
+.c-field label{display:block;margin-bottom:7px;font-size:13px;font-weight:600;color:#405b72}
+.c-field-box{position:relative}
+.c-field-box input{width:100%;min-height:48px;padding:11px 14px;font-size:16px;border:1px solid #b9c8d6;border-radius:9px;background:#fff;color:#233246}
+.c-field-box input[aria-invalid]{border-color:#c53b44;background:#fffafa}
+.c-field-box input[type=password],.c-field-box button~input{padding-right:92px}
+.c-field-box>button{position:absolute;right:3px;top:2px;min-width:80px;height:44px;font-size:13px;font-weight:600;color:#0b4f8a;border-radius:7px}
+.c-field small{display:block;margin-top:6px;font-size:12px;line-height:1.5;color:#60758b}
+.c-field-error,.c-form-error{margin-top:6px;font-size:13px;line-height:1.5;color:#b42f38}
+.c-form-error{margin:0 0 16px;padding:11px 13px;border:1px solid #efd0d4;border-radius:9px;background:#fff5f5}
+.c-form-note{display:flex;gap:9px;margin-bottom:16px;padding:12px 14px;border:1px solid #d7e5f2;border-radius:9px;background:#edf4fa;color:#365f86;font-size:13px;line-height:1.5}
+.c-form-note>svg,.c-sync>svg{flex-shrink:0;margin-top:2px}
+.c-form-switch{margin:4px 0 18px;text-align:center;font-size:13px;color:#60758b}
+.c-form-switch a{display:inline-block;padding:10px 4px;color:#0b4f8a;font-weight:600;text-decoration:underline}
+.c-account a:focus-visible{outline:3px solid #4f9bd8;outline-offset:3px}
+.c-profile{margin-top:8px;font-size:13px}
+.c-profile>div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #edf1f5}
+.c-profile>div:last-child{border:0}
+.c-profile dt{color:#60758b}
+.c-profile dd{font-weight:600;text-align:right;overflow-wrap:anywhere;color:#2b4459}
+.citizen-shell .c-account .c-panel>p{font-size:13px;line-height:1.6}
+.citizen-shell .c-account .c-back,.c-account .c-page-intro,.c-account .c-data-disclaimer{font-size:12px}
+.c-sync{display:flex;gap:9px}
+.c-account .c-panel .c-button{margin-top:14px}
+.c-button:disabled{opacity:.55}
+
+/* Bulletin en français et en arabe */
+.c-bulletin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.c-lang{display:flex;gap:4px;padding:3px;border:1px solid #dce5ef;border-radius:9px;background:#f5f8fb}
+.c-lang button{min-height:38px;padding:5px 13px;border-radius:7px;font-size:13px;color:#55718a}
+.c-lang button[aria-pressed=true]{background:#0b4f8a;color:#fff;font-weight:600}
+.c-bulletin .fw-bulletin-text{color:#2b4459}
+.citizen-shell .c-bulletin>p{font-size:12px;margin-top:12px}
+.citizen-shell .c-bulletin>.c-bulletin-old{display:flex;gap:7px;color:#8a5a17}
+.c-bulletin-old>svg{flex-shrink:0;margin-top:3px}

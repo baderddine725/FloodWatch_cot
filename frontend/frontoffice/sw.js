@@ -23,7 +23,7 @@
  *  middleware/wildfly/add-host.cli) : changer VERSION publie une mise à jour.
  * ============================================================================
  */
-const VERSION = 'fw-frontoffice-v2.1.0';
+const VERSION = 'fw-frontoffice-v2.2.0';
 const TILES = 'fw-tiles-v1';
 const MAX_TILES = 400;
 
@@ -32,14 +32,15 @@ const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/citizen.css',
   'js/app.js', 'js/ui.js', 'js/preferences.js', 'js/notifications.js',
+  'js/account-rules.js', 'js/account-sync.js', 'js/sync-rules.js', 'js/bulletin.js',
   'js/views/onboarding.js', 'js/views/map.js', 'js/views/alerts.js', 'js/views/favorites.js',
-  'js/views/settings.js', 'js/views/detail.js',
+  'js/views/settings.js', 'js/views/detail.js', 'js/views/auth.js', 'js/views/account.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
   '/shared/css/base.css', '/shared/css/charte.css',
   '/shared/js/api.js', '/shared/js/auth.js', '/shared/js/config.js', '/shared/js/format.js',
   '/shared/js/icons.js', '/shared/js/offline.js', '/shared/js/platform.js', '/shared/js/prefs.js',
   '/shared/js/push.js', '/shared/js/realtime.js', '/shared/js/store.js', '/shared/js/demo.js',
-  '/shared/js/components/badge.js', '/shared/js/components/map.js',
+  '/shared/js/components/badge.js', '/shared/js/components/bulletin.js', '/shared/js/components/map.js',
   '/shared/vendor/leaflet/leaflet.css', '/shared/vendor/leaflet/leaflet.js',
   '/shared/vendor/fonts/inter-latin-wght-normal.woff2',
 ];

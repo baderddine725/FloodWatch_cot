@@ -12,6 +12,7 @@
 import { LEVELS, esc, levelOf, time } from '/shared/js/format.js';
 import { icon } from '/shared/js/icons.js';
 import { badge } from '/shared/js/components/badge.js';
+import { mountBulletin } from '../bulletin.js';
 import { distanceText, distanceTo, pageTitle } from '../ui.js';
 
 /**
@@ -65,26 +66,29 @@ function feedCard(s, position) {
  * @returns {() => void} nettoyage
  */
 export function mountAlerts(content, ctx) {
-  /** Dessine la page. */
+  // Trois zones séparées : le bulletin n'est pas redessiné à chaque mesure reçue.
+  content.innerHTML = '<div class="c-page c-alerts-page"><div data-alerts-head></div><div data-bulletin></div><div data-alerts-list></div></div>';
+  const head = content.querySelector('[data-alerts-head]');
+  const feed = content.querySelector('[data-alerts-list]');
+
+  /** Dessine l'en-tête et les situations en cours. */
   function render() {
     const prefs = ctx.prefs;
     const list = nearbyAlerts(ctx.store, prefs);
-    content.innerHTML = `<div class="c-page c-alerts-page">
-      ${pageTitle('LES BONNES INFORMATIONS, AU BON MOMENT', 'Vos alertes', 'Restez informé des changements autour de vous.',
-    `<span class="c-live ${ctx.store.state.live === 'open' ? '' : 'paused'}"><span></span>${ctx.store.state.live === 'open' ? 'En direct' : 'Reconnexion…'}</span>`)}
-      <button type="button" class="c-radius-note" data-goto-settings>${icon('LocateFixed', 17)}
+    head.innerHTML = `${pageTitle('LES BONNES INFORMATIONS, AU BON MOMENT', 'Vos alertes', 'Restez informé des changements autour de vous.',
+    `<span class="c-live ${ctx.store.state.live === 'open' ? '' : 'paused'}"><span></span>${ctx.store.state.live === 'open' ? 'En direct' : 'Reconnexion…'}</span>`)}`;
+    feed.innerHTML = `<button type="button" class="c-radius-note" data-goto-settings>${icon('LocateFixed', 17)}
         <span>Dans un rayon de <strong>${prefs.radiusKm} km</strong></span>${icon('Settings', 16)}</button>
       <div class="c-feed-label">SITUATIONS EN COURS<span>${list.length} alerte${list.length > 1 ? 's' : ''}</span></div>
       ${list.length ? list.map((s) => feedCard(s, prefs.position)).join('') : `<div class="c-empty">${icon('ShieldCheck', 45)}
         <h2>Aucune alerte à proximité</h2><p>Vous serez informé des changements dans votre rayon de surveillance.</p>
         <button type="button" class="c-button secondary" data-goto-settings>Ajuster mon rayon ${icon('ArrowRight', 17)}</button></div>`}
       <p class="c-data-disclaimer">Alertes calculées en temps réel par la plateforme FloodWatch, autour
-        ${prefs.position.source === 'device' ? 'de votre position' : 'du centre de Tunis (position par défaut)'}. La signalisation sur place fait foi.</p>
-    </div>`;
+        ${prefs.position.source === 'device' ? 'de votre position' : 'du centre de Tunis (position par défaut)'}. La signalisation sur place fait foi.</p>`;
   }
 
   content.addEventListener('click', (e) => { if (e.target.closest('[data-goto-settings]')) ctx.goTab('settings'); });
   render();
-  const unsubscribe = [ctx.store.subscribe('stations', render), ctx.store.subscribe('live', render)];
+  const unsubscribe = [mountBulletin(content.querySelector('[data-bulletin]')), ctx.store.subscribe('stations', render), ctx.store.subscribe('live', render)];
   return () => unsubscribe.forEach((fn) => fn());
 }

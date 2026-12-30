@@ -12,9 +12,10 @@
 import { prefs } from '/shared/js/prefs.js';
 
 /**
- * Préférences du citoyen, conservées uniquement sur l'appareil (localStorage) : parcours
- * d'accueil terminé, position, rayon d'alerte et points favoris. La position n'est envoyée au
- * serveur que si le citoyen active les notifications (filtrage géographique des alertes push).
+ * Préférences du citoyen, conservées sur l'appareil (localStorage) : parcours d'accueil terminé,
+ * position, rayon d'alerte et points favoris. Avec un compte, le rayon et les favoris sont aussi
+ * enregistrés sur le serveur (account-sync.js). La position n'est envoyée que si le citoyen active
+ * les notifications (filtrage géographique des alertes push).
  */
 
 const KEY = 'fw.citizen';
@@ -53,11 +54,13 @@ export function loadPrefs() {
 /**
  * Modifie et enregistre une partie des préférences.
  * @param {Partial<CitizenPrefs>} patch champs modifiés
+ * @param {{silent?: boolean}} [options] silent : ne pas demander de synchronisation avec le compte
  * @returns {CitizenPrefs} préférences à jour
  */
-export function savePrefs(patch) {
+export function savePrefs(patch, { silent = false } = {}) {
   const next = { ...loadPrefs(), ...patch };
   prefs.setJSON(KEY, next);
+  if (!silent && ('favorites' in patch || 'radiusKm' in patch)) window.dispatchEvent(new Event('fw:prefs'));
   return next;
 }
 

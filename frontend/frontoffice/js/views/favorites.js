@@ -16,7 +16,8 @@ import { distanceTo, filledIcon, pageTitle, pointRow } from '../ui.js';
 
 /**
  * Onglet « Favoris » de la maquette : points des trajets quotidiens, mémorisés sur l'appareil
- * (localStorage) et mis à jour en direct par le WebSocket.
+ * (localStorage) et mis à jour en direct par le WebSocket. Avec un compte, ils sont synchronisés
+ * entre les appareils (account-sync.js).
  */
 
 /**
