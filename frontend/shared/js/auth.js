@@ -87,6 +87,17 @@ export async function login(username, password) {
 }
 
 /**
+ * Crée un compte citoyen (POST /api/auth/register, public). Le serveur impose le rôle CITIZEN.
+ * N'ouvre pas de session : appeler ensuite login().
+ * @param {{fullName: string, username: string, email: string, password: string}} account saisie
+ * @returns {Promise<object>} le compte créé (UserDto)
+ * @throws {import('./api.js').ApiError} 400 saisie refusée, 409 identifiant ou e-mail déjà pris, 429 trop de demandes
+ */
+export function register({ fullName, username, email, password }) {
+  return api('/auth/register', { method: 'POST', anonymous: true, body: { fullName, username, email, password } });
+}
+
+/**
  * Recharge le profil (GET /api/auth/me), par exemple après un changement de rôle.
  * @returns {Promise<object>} l'utilisateur connecté (UserDto)
  */

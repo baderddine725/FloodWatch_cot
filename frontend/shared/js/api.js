@@ -30,6 +30,7 @@ const STATUS_MESSAGES = {
   403: 'Action réservée à un autre rôle.',
   404: 'Élément introuvable (supprimé entre-temps ?).',
   409: 'Conflit : la ressource a été modifiée entre-temps. Rechargez puis réessayez.',
+  429: 'Trop de tentatives : patientez quelques minutes avant de réessayer.',
   412: 'La station a été modifiée entre-temps : les données ont été rechargées.',
   500: 'Erreur interne du serveur.',
   502: 'Serveur momentanément indisponible.',
@@ -40,6 +41,9 @@ const STATUS_MESSAGES = {
 /** Traductions des messages serveur connus (UserResource, StationManager, ThresholdsDto...). */
 const SERVER_MESSAGES = [
   [/username already exists/i, 'Cet identifiant existe déjà.'],
+  [/email already (exists|used)/i, 'Un compte utilise déjà cette adresse e-mail.'],
+  [/invalid email|email required/i, 'Adresse e-mail invalide.'],
+  [/bulletin already published/i, 'Ce bulletin est déjà publié : il ne peut plus être modifié.'],
   [/password must have at least 8/i, 'Le mot de passe doit contenir au moins 8 caractères.'],
   [/cannot delete yourself/i, 'Vous ne pouvez pas supprimer votre propre compte.'],
   [/cannot disable your own/i, 'Vous ne pouvez pas désactiver votre propre compte.'],
@@ -90,6 +94,7 @@ function frenchMessage(status, server, path) {
     const known = SERVER_MESSAGES.find(([re]) => re.test(server));
     if (known) return known[1];
   }
+  if ((status === 404 || status === 405) && path.startsWith('/auth/register')) return 'L’inscription n’est pas encore disponible sur ce serveur.';
   if (status === 400 && server) return `${STATUS_MESSAGES[400]} (${server})`;
   return STATUS_MESSAGES[status] ?? `Erreur ${status}${server ? ` : ${server}` : ''}`;
 }
@@ -130,13 +135,14 @@ async function demoRequest(path, { method, body, token }, raw) {
  * @param {string} [options.method='GET'] méthode HTTP
  * @param {*} [options.body] corps JSON
  * @param {string} [options.ifMatch] ETag attendu (contrôle de concurrence optimiste → 412 si périmé)
+ * @param {boolean} [options.anonymous=false] vrai pour ne pas joindre le jeton de session
  * @param {boolean} [options.raw=false] vrai pour obtenir {data, etag, status}
  * @param {AbortSignal} [options.signal] annulation
  * @returns {Promise<*>} le corps décodé (null pour 204)
  * @throws {ApiError} erreur réseau ou HTTP, message en français
  */
-export async function api(path, { method = 'GET', body, ifMatch, raw = false, signal } = {}) {
-  const token = prefs.get(KEYS.token);
+export async function api(path, { method = 'GET', body, ifMatch, anonymous = false, raw = false, signal } = {}) {
+  const token = anonymous ? null : prefs.get(KEYS.token);
   if (demo.active) return demoRequest(path, { method, body, token }, raw);
 
   const headers = { Accept: 'application/json' };
