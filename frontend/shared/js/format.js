@@ -236,3 +236,13 @@ export function distanceKm(lat1, lon1, lat2, lon2) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
+
+/**
+ * Indique si une station est simulée : son micrologiciel s'annonce « sim-… » (backend/simulator)
+ * ou « demo-… » (mode démonstration du navigateur).
+ * @param {{firmware?: string|null}} station StationDto
+ * @returns {boolean} vrai pour une station virtuelle
+ */
+export function isSimulated(station) {
+  return /^(sim|demo)-/.test(station?.firmware ?? '');
+}

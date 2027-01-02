@@ -39,7 +39,7 @@ const RANK = { GREEN: 0, YELLOW: 1, ORANGE: 2, RED: 3 };
  */
 export function subscribeCitizen() {
   const { position, radiusKm } = loadPrefs();
-  return subscribePush({ latitude: position.lat, longitude: position.lng, radiusKm });
+  return subscribePush({ latitude: position.lat, longitude: position.lng, radiusKm, anonymous: true });
 }
 
 /**

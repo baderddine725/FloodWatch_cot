@@ -10,6 +10,7 @@
  * ============================================================================
  */
 import { api } from '/shared/js/api.js';
+import { logout, onUnauthorized, session } from '/shared/js/auth.js';
 import { CONFIG, demo } from '/shared/js/config.js';
 import { ago, esc, time } from '/shared/js/format.js';
 import { icon } from '/shared/js/icons.js';
@@ -17,10 +18,13 @@ import { createSaver, loadSnapshot } from '/shared/js/offline.js';
 import { registerServiceWorker } from '/shared/js/platform.js';
 import { connectLive } from '/shared/js/realtime.js';
 import { createStore } from '/shared/js/store.js';
+import { startAutoSync } from './account-sync.js';
 import { citizenAlertFor } from './notifications.js';
 import { loadPrefs } from './preferences.js';
 import { brand } from './ui.js';
+import { mountAccount } from './views/account.js';
 import { mountAlerts, nearbyAlerts } from './views/alerts.js';
+import { mountLogin, mountRegister } from './views/auth.js';
 import { mountDetail } from './views/detail.js';
 import { mountFavorites } from './views/favorites.js';
 import { mountMap } from './views/map.js';
@@ -28,10 +32,11 @@ import { renderOnboarding } from './views/onboarding.js';
 import { mountSettings } from './views/settings.js';
 
 /**
- * Point d'entrée de la PWA Citoyen : consultation publique, sans compte.
+ * Point d'entrée de la PWA Citoyen : consultation publique, sans compte. Le compte est facultatif ;
+ * il synchronise les favoris et le rayon entre les appareils (account-sync.js).
  * Données : GET /api/stations puis flux WSS /ws/live sans jeton (snapshot, « station »,
  * « measurement »). Les préférences (position, rayon, favoris) restent sur l'appareil.
- * Routage par hash : #map, #alerts, #favorites, #settings, #station/<code>.
+ * Routage par hash : #map, #alerts, #favorites, #settings, #account, #login, #register, #station/<code>.
  */
 
 /** Clé IndexedDB de l'état des stations mémorisé pour la consultation hors connexion. */
@@ -47,6 +52,22 @@ const TABS = [
   { id: 'favorites', label: 'Favoris', icon: 'Heart', mount: mountFavorites },
   { id: 'settings', label: 'Paramètres', icon: 'Settings', mount: mountSettings },
 ];
+
+/** Écrans hors navigation (ouverts depuis l'en-tête et les paramètres). */
+const SCREENS = [
+  { id: 'account', label: 'Mon compte', mount: mountAccount },
+  { id: 'login', label: 'Se connecter', mount: (content, context) => mountLogin(content, context, takeLoginNotice()) },
+  { id: 'register', label: 'Créer un compte', mount: mountRegister },
+];
+
+/** Message à afficher à la prochaine ouverture de l'écran de connexion. */
+let loginNotice = null;
+/** @returns {string|null} le message en attente, une seule fois */
+function takeLoginNotice() {
+  const text = loginNotice;
+  loginNotice = null;
+  return text;
+}
 
 let shell = null;
 let unmount = null;
@@ -77,7 +98,9 @@ const ctx = {
    * @param {string} tab identifiant de l'onglet
    */
   goTab(tab) {
-    location.hash = `#${tab}`;
+    // après une connexion faite sur #account, l'adresse ne change pas : l'écran est réaffiché ici
+    if (tab === 'account' && location.hash === '#account') route();
+    else location.hash = `#${tab}`;
   },
   /**
    * Affiche un message éphémère (composant c-notice de la maquette).
@@ -90,6 +113,24 @@ const ctx = {
       <button type="button" aria-label="Fermer le message" data-notice-close>${icon('X', 16)}</button></div>`;
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { box.innerHTML = ''; }, 4000);
+  },
+  /**
+   * Ouvre l'écran de connexion avec un message.
+   * @param {string} text message affiché au-dessus du formulaire
+   */
+  askLogin(text) {
+    loginNotice = text;
+    if (location.hash === '#login') route();
+    else location.hash = '#login';
+  },
+  /** Met à jour le bouton du compte dans l'en-tête (connexion, déconnexion, profil relu). */
+  sessionChanged() {
+    const button = root.querySelector('[data-account]');
+    if (!button) return;
+    const user = session.token ? session.user : null;
+    button.querySelector('[data-account-label]').textContent = user ? 'Mon compte' : 'Se connecter';
+    button.setAttribute('aria-label', user ? `Mon compte : ${user.fullName || user.username}` : 'Se connecter');
+    button.classList.toggle('is-signed-in', !!user);
   },
   /** Met à jour le compteur d'alertes des onglets. */
   updateBadges() {
@@ -118,7 +159,8 @@ function renderShell() {
     <header class="c-header">
       <div class="c-header-brand-wrap">${brand()}<span class="c-app-name">CITOYEN</span></div>
       <nav class="c-header-nav" aria-label="Navigation principale">${TABS.map((t) => tabButton(t, false)).join('')}</nav>
-      <div class="c-header-actions"><a class="c-header-switch" href="${CONFIG.adminUrl}" title="Espace réservé aux opérateurs">
+      <div class="c-header-actions"><button type="button" class="c-header-switch" data-tab="account" data-account>
+        ${icon('User', 18)}<span class="c-header-switch-text" data-account-label></span></button><a class="c-header-switch" href="${CONFIG.adminUrl}" title="Espace réservé aux opérateurs">
         ${icon('LayoutGrid', 18)}<span class="c-header-switch-text">Espace opérateurs</span></a></div>
     </header>
     ${demo.active ? `<div class="c-demo-banner" role="status">${icon('Info', 15)}<span>Mode démonstration : données simulées dans le navigateur.</span>
@@ -129,6 +171,7 @@ function renderShell() {
     <div data-push></div><div data-notice></div>
   </div>`;
   shell = { content: root.querySelector('[data-content]') };
+  ctx.sessionChanged();
   root.addEventListener('click', (e) => {
     const tabLink = e.target.closest('[data-tab]');
     if (tabLink) ctx.goTab(tabLink.dataset.tab);
@@ -203,7 +246,10 @@ function route() {
   if (!shell) return;
   const [id, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
   const code = id === 'station' && rest.length ? decodeURIComponent(rest.join('/')) : null;
-  const tab = TABS.find((t) => t.id === id) ?? (code ? null : TABS[0]);
+  // « Mon compte » sans session mène à la connexion ; la connexion avec une session, à « Mon compte ».
+  const wanted = id === 'account' && !session.token ? 'login' : (id === 'login' || id === 'register') && session.token ? 'account' : id;
+  const screen = SCREENS.find((s) => s.id === wanted) ?? null;
+  const tab = TABS.find((t) => t.id === id) ?? (code || screen ? null : TABS[0]);
   unmount?.();
   unmount = null;
   // Conteneur neuf à chaque vue : les écouteurs posés par la vue précédente disparaissent avec lui.
@@ -219,9 +265,14 @@ function route() {
     if (active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  unmount = code ? mountDetail(shell.content, ctx, code) : tab.mount(shell.content, ctx);
-  document.title = code ? `${store.state.stations.get(code)?.name ?? 'Station'} · FloodWatch Citoyen` : `${tab.label} · FloodWatch Citoyen`;
+  unmount = code ? mountDetail(shell.content, ctx, code) : (screen ?? tab).mount(shell.content, ctx);
+  document.title = code ? `${store.state.stations.get(code)?.name ?? 'Station'} · FloodWatch Citoyen` : `${(screen ?? tab).label} · FloodWatch Citoyen`;
   shell.content.scrollTop = 0;
+  if (screen) { // le clavier et les lecteurs d'écran repartent du titre du nouvel écran
+    const heading = shell.content.querySelector('h1');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
   ctx.updateBadges();
   ctx.refreshAgo(shell.content);
 }
@@ -255,7 +306,26 @@ async function start() {
   for (const type of ['online', 'offline']) window.addEventListener(type, () => { renderLive(); store.emit('live', store.state.live); });
   window.addEventListener('hashchange', route);
   setInterval(() => { ctx.refreshAgo(shell.content); renderLive(); }, 5000);
+  // Compte : la consultation continue sans interruption quand la session expire.
+  const EXPIRED = 'Votre session a expiré. Reconnectez-vous pour synchroniser vos favoris.';
+  onUnauthorized(() => {
+    ctx.sessionChanged();
+    if (location.hash === '#account') ctx.askLogin(EXPIRED);
+    else ctx.notice(EXPIRED);
+  });
+  window.addEventListener('fw:sync', (e) => {
+    if (!e.detail.applied) return;
+    // favoris ou rayon venus du compte : la vue affichée et les compteurs sont redessinés
+    store.emit('stations', null);
+    store.emit('live', store.state.live);
+  });
+  if (session.token && session.expired) {
+    logout();
+    ctx.sessionChanged();
+    loginNotice = EXPIRED;
+  }
   route();
+  startAutoSync();
 }
 
 registerServiceWorker('sw.js');

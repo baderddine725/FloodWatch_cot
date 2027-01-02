@@ -9,6 +9,7 @@
  *  Version   : 1.0
  * ============================================================================
  */
+import { session } from '/shared/js/auth.js';
 import { CONFIG } from '/shared/js/config.js';
 import { esc } from '/shared/js/format.js';
 import { icon } from '/shared/js/icons.js';
@@ -75,6 +76,7 @@ export function mountSettings(content, ctx) {
     : 'Position par défaut · centre de Tunis'}</p>
         <button type="button" data-locate ${busy ? 'disabled' : ''}>${icon('LocateFixed', 17)} Actualiser ma position ${icon('ChevronRight', 17)}</button>
       </section>
+      <button type="button" class="c-about-button" data-tab="account">${icon('User', 20)}<span>${session.token ? `Mon compte · ${esc(session.user?.fullName || session.user?.username)}` : 'Se connecter ou créer un compte'}</span>${icon('ChevronRight', 18)}</button>
       <button type="button" class="c-about-button" data-about>${icon('Info', 20)}<span>À propos de FloodWatch</span>${icon('ChevronRight', 18)}</button>
       <a class="c-about-button" href="${CONFIG.adminUrl}">${icon('LayoutGrid', 20)}<span>Espace opérateurs (Pilotage)</span>${icon('ChevronRight', 18)}</a>
       <div class="c-settings-footer">${icon('ShieldCheck', 20)}<strong>Ensemble, anticipons les crues.</strong><span>FloodWatch Citoyen · Version 1.0</span></div>

@@ -90,3 +90,15 @@ kbd { font-family: ui-monospace, monospace; font-size: 1em; }
 
 /* Surcouches de la maquette (étiquette de région, boutons de zoom) au-dessus des tuiles Leaflet */
 .fw-map-overlay > * { z-index: 1000; }
+
+/* ----------------------------------------------------------------------------- station simulée et bulletins */
+.fw-simulated {
+  display: inline-flex; align-items: center; width: fit-content; margin-top: 5px; padding: 2px 8px; border-radius: 5px;
+  background: #ece9f8; color: #55479b; font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.dark .fw-simulated { background: #2f2a4d; color: #c9c0f5; }
+.page-heading .fw-simulated { margin-top: 0; }
+.fw-bulletin-text { white-space: pre-line; overflow-wrap: anywhere; font-size: 14px; line-height: 1.7; }
+/* Inter n'a pas de lettres arabes : polices du système, légèrement plus grandes. */
+[lang='ar'] { font-family: 'Noto Naskh Arabic', 'Segoe UI', 'Geeza Pro', Tahoma, 'Noto Sans Arabic', sans-serif; letter-spacing: 0; }
+.fw-bulletin-text[lang='ar'], textarea[lang='ar'] { font-size: 16px; line-height: 1.9; text-align: right; }

@@ -13,7 +13,7 @@ import { LEVELS, STATION_TYPES, esc, levelOf, num } from '/shared/js/format.js';
 import { icon } from '/shared/js/icons.js';
 import { badge } from '/shared/js/components/badge.js';
 import { toggleFavorite } from '../preferences.js';
-import { distanceText, distanceTo, filledIcon, roadClass } from '../ui.js';
+import { distanceText, distanceTo, filledIcon, roadClass, simulatedTag } from '../ui.js';
 
 /**
  * Fiche publique d'un point surveillé (vue « détail » de la maquette Citoyen) : état de la
@@ -55,7 +55,7 @@ export function mountDetail(content, ctx, code) {
     const pct = s.levelPct;
     content.innerHTML = `<div class="c-detail">${back}
       <div class="c-detail-heading"><span class="c-eyebrow">${esc((s.address || STATION_TYPES[s.type] || 'Grand Tunis').toUpperCase())} · ${distanceText(distanceTo(position, s))} DE VOUS</span>
-        <h1>${esc(s.name)}</h1><span class="c-station-code">${icon('MapPin', 13)}${esc(STATION_TYPES[s.type] ?? 'Point surveillé')} · Point surveillé</span></div>
+        <h1>${esc(s.name)}</h1><span class="c-station-code">${icon('MapPin', 13)}${esc(STATION_TYPES[s.type] ?? 'Point surveillé')} · Point surveillé</span>${simulatedTag(s)}</div>
       <div class="c-safety-card ${css}" role="status"><span>${icon(!s.online ? 'WifiOff' : closed ? 'TriangleAlert' : 'ShieldCheck', 27)}</span>
         <div><strong>${headline}</strong><p>${advice}</p></div></div>
       <section class="c-panel c-water-panel">

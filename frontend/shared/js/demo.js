@@ -14,13 +14,56 @@
  * MODE DÉMONSTRATION UNIQUEMENT (?demo=1) – module isolé, jamais chargé en fonctionnement normal
  * (import dynamique dans config.js). Backend simulé dans le navigateur qui reproduit le contrat de
  * l'API REST et du flux /ws/live (mêmes formats JSON) avec deux stations (orage cyclique), un moteur
- * d'alerte simplifié et l'automatisme. Sert à présenter les PWA sans serveur ; en production, toute
+ * d'alerte simplifié et l'automatisme. Les comptes, préférences et bulletins créés restent en mémoire :
+ * ils disparaissent au rechargement de la page. Sert à présenter les PWA sans serveur ; en production, toute
  * la logique métier est calculée par l'API Jakarta EE.
  */
 const RANK = { GREEN: 0, YELLOW: 1, ORANGE: 2, RED: 3 };
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 const iso = (t = Date.now()) => new Date(t).toISOString();
 const err = (status, error) => Object.assign(new Error(error), { status });
+
+/** Scénarios de pluie, repris de backend/simulator/fwsim/scenarios.py : intensité (0 à 1) selon le temps en secondes. */
+const SCENARIOS = {
+  calm: () => 0,
+  drizzle: (t) => (t >= 20 ? 0.35 : 0),
+  storm: (t) => (t < 30 ? 0 : t < 90 ? (0.9 * (t - 30)) / 60 : t < 330 ? 0.9 : 0),
+  flash: (t) => (t >= 20 && t < 240 ? 1 : 0),
+  fault: (t) => (t >= 20 ? 0.3 : 0),
+};
+/** Retard de la pluie d'une station à la suivante (s). */
+const RAIN_LAG_SEC = 20;
+
+const FR_LEVEL = { GREEN: 'vert (situation normale)', YELLOW: 'jaune (vigilance)', ORANGE: 'orange (alerte)', RED: 'rouge (danger)' };
+const comma = (n, digits = 1) => Number(n ?? 0).toFixed(digits).replace('.', ',');
+
+/** Explication automatique d'une station (équivalent du texte de repli du serveur, sans IA). */
+function explain(s) {
+  const parts = [`La station « ${s.name} » est au niveau ${FR_LEVEL[s.alertLevel]}. L’eau atteint ${comma(s.levelCm)} cm, soit ${Math.round(s.levelPct)} % du niveau critique.`];
+  if (s.sensorFault) parts.push('Le capteur de niveau est défaillant : cette mesure n’est plus fiable.');
+  if (s.slopeCmPerMin >= 0.05) parts.push(`Le niveau monte de ${comma(s.slopeCmPerMin)} cm par minute.`);
+  else if (s.slopeCmPerMin <= -0.05) parts.push(`Le niveau baisse de ${comma(-s.slopeCmPerMin)} cm par minute.`);
+  else parts.push('Le niveau est stable.');
+  if (s.rain > 0) parts.push(`Il pleut (intensité ${Math.round(s.rain * 100)} %).`);
+  if (s.minutesToOverflow != null) parts.push(s.minutesToOverflow < 1 ? 'Le débordement est imminent.' : `À ce rythme, le débordement est estimé dans ${Math.round(s.minutesToOverflow)} min.`);
+  parts.push(s.barrier === 'CLOSED' ? 'La barrière est fermée.' : 'La barrière est ouverte.');
+  return parts.join(' ');
+}
+
+/** Brouillon de bulletin en français et en arabe, d'après l'état des stations. */
+function draftBulletin(stations) {
+  const active = stations.filter((s) => s.online && s.alertLevel !== 'GREEN').sort((a, b) => RANK[b.alertLevel] - RANK[a.alertLevel]);
+  const fr = { RED: 'route fermée. N’empruntez pas cet axe.', ORANGE: 'montée des eaux. Redoublez de prudence.', YELLOW: 'vigilance renforcée.' };
+  const ar = { RED: 'الطريق مغلقة. لا تسلكوا هذا الطريق.', ORANGE: 'ارتفاع منسوب المياه. توخّوا الحذر الشديد.', YELLOW: 'يقظة معزّزة.' };
+  return {
+    textFr: [active.length ? 'Situation dans le Grand Tunis :' : 'Situation normale sur tous les points surveillés du Grand Tunis.',
+      ...active.map((s) => `• ${s.name} : ${fr[s.alertLevel]}`),
+      'Ne franchissez jamais une barrière fermée. Protection civile : 198.'].join('\n'),
+    textAr: [active.length ? 'الوضع في تونس الكبرى:' : 'الوضع عادي في جميع النقاط المراقبة بتونس الكبرى.',
+      ...active.map((s) => `• \u2068${s.name}\u2069: ${ar[s.alertLevel]}`),
+      'لا تتجاوزوا أبدًا حاجزًا مغلقًا. الحماية المدنية: 198.'].join('\n'),
+  };
+}
 
 function makeStation(code, name, type, lat, lon, address, phase) {
   return {
@@ -37,6 +80,8 @@ function makeStation(code, name, type, lat, lon, address, phase) {
 export class DemoBackend {
   constructor() {
     this.t0 = Date.now();
+    this.scenario = 'season';
+    this.scenarioAt = this.t0;
     this.stations = [
       makeStation('underpass-01', 'Passage souterrain Ariana', 'UNDERPASS', 36.8625, 10.1956, 'Trémie, avenue principale, Ariana', 0),
       makeStation('wadi-01', 'Gué de l’oued Ariana', 'WADI', 36.8792, 10.1637, 'Route du gué, Ariana', 150),
@@ -47,6 +92,9 @@ export class DemoBackend {
       { id: uid(), username: 'admin', fullName: 'Administrateur', roles: ['OPERATOR', 'ADMIN'], enabled: true, createdAt: iso() },
       { id: uid(), username: 'operator', fullName: 'Opérateur municipal', roles: ['OPERATOR'], enabled: true, createdAt: iso() },
     ];
+    this.preferences = new Map(); // favoris et rayon par identifiant
+    this.registrations = [];
+    this.bulletins = [{ id: uid(), ...draftBulletin([]), status: 'PUBLISHED', author: 'operator', createdAt: iso(Date.now() - 45 * 60000), publishedAt: iso(Date.now() - 40 * 60000) }];
     this.listeners = new Set();
     // historique initial de 20 min, calme
     for (const s of this.stations) {
@@ -57,6 +105,10 @@ export class DemoBackend {
 
   // ------------------------------------------------------------------ simulation
   rainAt(s) {
+    if (this.scenario !== 'season') {
+      const lag = this.stations.indexOf(s) * RAIN_LAG_SEC;
+      return SCENARIOS[this.scenario](Math.max(0, (Date.now() - this.scenarioAt) / 1000 - lag));
+    }
     const t = ((Date.now() - this.t0) / 1000 + s._phase) % 360; // orage toutes les 6 min
     if (t < 20) return 0;
     if (t < 60) return 0.9 * (t - 20) / 40;
@@ -64,11 +116,36 @@ export class DemoBackend {
     return 0;
   }
 
+  /** Change le scénario de toutes les stations (toutes simulées ici) ; la barrière reste en mode automatique. */
+  setScenario(name) {
+    this.scenario = name;
+    this.scenarioAt = Date.now();
+    for (const s of this.stations) this.setSensorFault(s, false);
+    return { scenario: name, stations: this.stations.map((s) => s.code) };
+  }
+
+  /** Panne ou retour du capteur de niveau, avec l'alerte SENSOR_FAULT correspondante. */
+  setSensorFault(s, faulty) {
+    if (s.sensorFault === faulty) return;
+    s.sensorFault = faulty;
+    if (faulty) this.raise(s, 'SENSOR_FAULT', 'ORANGE', `Capteur de niveau défaillant – ${s.name}`);
+    else {
+      const a = this.alerts.find((x) => x.stationCode === s.code && x.type === 'SENSOR_FAULT' && x.active);
+      if (a) this.closeAlert(a);
+    }
+  }
+
   tick() {
     const now = Date.now();
     for (const s of this.stations) {
       if (!s.online) continue;
       s.rain = Math.round(this.rainAt(s) * 100) / 100;
+      this.setSensorFault(s, this.scenario === 'fault' && now - this.scenarioAt > 60000);
+      if (s.sensorFault) { // plus aucun écho : la dernière mesure et le niveau d'alerte sont conservés
+        s.lastSeenAt = iso(now);
+        this.emit('station', this.dto(s));
+        continue;
+      }
       s._level += (12 * s.rain - 0.45 * s._level) * (2 / 60);
       s._level = Math.max(0, Math.min(28, s._level));
       const level = Math.max(0, s._level + (Math.random() - 0.5) * 0.3);
@@ -210,9 +287,68 @@ export class DemoBackend {
       const u = this.users.find((x) => x.username === body?.username && x.enabled);
       const ok = u && ((u.username === 'admin' && body.password === 'admin123!') || (u.username === 'operator' && body.password === 'operator123!') || u._password === body.password);
       if (!ok) throw err(401, 'Identifiants invalides');
-      return { token: `demo-token-${u.username}`, tokenType: 'Bearer', expiresIn: 28800, user: { ...u, _password: undefined } };
+      const profile = this.dto(u); // connexion précédente ; la nouvelle date apparaît avec /auth/me
+      u.lastLoginAt = iso();
+      return { token: `demo-token-${u.username}`, tokenType: 'Bearer', expiresIn: 28800, user: profile };
     }
-    if (root === 'auth' && id === 'me') { need('OPERATOR', 'ADMIN', 'CITIZEN'); return user; }
+    if (root === 'auth' && id === 'me') { need('OPERATOR', 'ADMIN', 'CITIZEN'); return this.dto(user); }
+    if (root === 'auth' && id === 'register' && method === 'POST') {
+      const { fullName, username, email, password } = body ?? {};
+      if (!fullName || !/^[A-Za-z0-9._-]{3,50}$/.test(username ?? '')) throw err(400, 'fullName and username are required');
+      if (!/^[^\s@]+@[^\s@]+$/.test(email ?? '')) throw err(400, 'invalid email');
+      if ((password ?? '').length < 8) throw err(400, 'password must have at least 8 characters');
+      if (this.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) throw err(409, 'username already exists');
+      if (this.users.some((u) => u.email?.toLowerCase() === email.toLowerCase())) throw err(409, 'email already exists');
+      this.registrations = this.registrations.filter((t) => Date.now() - t < 3600000);
+      if (this.registrations.length >= 5) throw err(429, 'too many registrations');
+      this.registrations.push(Date.now());
+      const u = { id: uid(), username, fullName, email, roles: ['CITIZEN'], enabled: true, createdAt: iso(), lastLoginAt: null, _password: password };
+      this.users.push(u);
+      return this.dto(u);
+    }
+    if (root === 'me' && id === 'preferences') {
+      need('OPERATOR', 'ADMIN', 'CITIZEN');
+      if (method === 'PUT') {
+        this.preferences.set(user.username, { favorites: (body.favorites ?? []).filter((c) => this.stations.some((s) => s.code === c)), radiusKm: body.radiusKm ?? null });
+      }
+      return this.preferences.get(user.username) ?? { favorites: [], radiusKm: null };
+    }
+    if (root === 'simulation' && id === 'scenario' && method === 'POST') {
+      need('ADMIN');
+      if (body?.scenario !== 'season' && !Object.hasOwn(SCENARIOS, body?.scenario)) throw err(400, 'unknown scenario');
+      return this.setScenario(body.scenario);
+    }
+    if (root === 'assistant' && id === 'explain' && method === 'POST') {
+      need('OPERATOR', 'ADMIN');
+      const s = this.station(body?.station);
+      await new Promise((r) => setTimeout(r, 700));
+      return { text: explain(s), source: 'fallback', generatedAt: iso(), facts: { alertLevel: s.alertLevel, levelCm: s.levelCm, levelPct: s.levelPct,
+        slopeCmPerMin: s.slopeCmPerMin, rain: s.rain, minutesToOverflow: s.minutesToOverflow, barrier: s.barrier, alertReasons: s.alertReasons } };
+    }
+    if (root === 'bulletins') {
+      if (method === 'GET') {
+        if (q.get('status') !== 'all') {
+          return this.bulletins.filter((b) => b.status === 'PUBLISHED').sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+            .map(({ id: key, textFr, textAr, publishedAt }) => ({ id: key, textFr, textAr, publishedAt }));
+        }
+        need('OPERATOR', 'ADMIN');
+        return this.bulletins.map((b) => ({ ...b }));
+      }
+      need('OPERATOR', 'ADMIN');
+      if (!id) {
+        const b = { id: uid(), ...draftBulletin(this.stations), status: 'DRAFT', author: user.username, createdAt: iso(), publishedAt: null };
+        this.bulletins.unshift(b);
+        return { ...b };
+      }
+      const b = this.bulletins.find((x) => x.id === id);
+      if (!b) throw err(404, 'bulletin not found');
+      if (b.status !== 'DRAFT') throw err(409, 'bulletin already published');
+      if (sub === 'publish') {
+        if (!b.textFr.trim() || !b.textAr.trim()) throw err(400, 'both texts are required');
+        Object.assign(b, { status: 'PUBLISHED', publishedAt: iso() });
+      } else Object.assign(b, { textFr: body.textFr ?? b.textFr, textAr: body.textAr ?? b.textAr });
+      return { ...b };
+    }
     if (root === 'stations') {
       if (!id) {
         if (method === 'POST') { need('ADMIN'); const s = makeStation(body.code, body.name, body.type || 'OTHER', body.latitude ?? 36.86, body.longitude ?? 10.18, body.address || '', 90); this.stations.push(s); return this.dto(s); }
@@ -259,11 +395,11 @@ export class DemoBackend {
     }
     if (root === 'users') {
       need('ADMIN');
-      if (!id && method === 'POST') { if (this.users.some((u) => u.username === body.username)) throw err(409, 'username already exists'); const u = { id: uid(), username: body.username, fullName: body.fullName, roles: body.roles, enabled: true, createdAt: iso(), _password: body.password }; this.users.push(u); return u; }
-      if (!id) return this.users.map((u) => ({ ...u, _password: undefined }));
+      if (!id && method === 'POST') { if (this.users.some((u) => u.username === body.username)) throw err(409, 'username already exists'); const u = { id: uid(), username: body.username, fullName: body.fullName, roles: body.roles, enabled: true, createdAt: iso(), _password: body.password }; this.users.push(u); return this.dto(u); }
+      if (!id) return this.users.map((u) => this.dto(u));
       const u = this.users.find((x) => x.id === id); if (!u) throw err(404, 'user not found');
       if (method === 'DELETE') { this.users = this.users.filter((x) => x !== u); return null; }
-      if (method === 'PUT') { Object.assign(u, Object.fromEntries(Object.entries({ fullName: body.fullName, roles: body.roles, enabled: body.enabled }).filter(([, v]) => v != null))); return u; }
+      if (method === 'PUT') { Object.assign(u, Object.fromEntries(Object.entries({ fullName: body.fullName, roles: body.roles, enabled: body.enabled }).filter(([, v]) => v != null))); return this.dto(u); }
     }
     if (root === 'push') {
       if (id === 'public-key') return { publicKey: 'BDemoKeyDemoKeyDemoKeyDemoKeyDemoKeyDemoKeyDemoKeyDemoKeyDemoKeyDemoKeyDemoKeyDemoKey' };

@@ -53,11 +53,13 @@ function base64UrlToBytes(b64) {
 
 /**
  * Abonne cet appareil aux notifications.
- * @param {{latitude?: number|null, longitude?: number|null, radiusKm?: number|null}} [area] zone d'intérêt (citoyen)
+ * @param {{latitude?: number|null, longitude?: number|null, radiusKm?: number|null, anonymous?: boolean}} [area]
+ *        zone d'intérêt (citoyen) ; anonymous : ne pas joindre le jeton, pour qu'un opérateur connecté à
+ *        l'espace citoyen reste abonné comme citoyen (alertes de son rayon seulement)
  * @returns {Promise<{id?: string, audience: string, radiusKm: number|null}>} abonnement enregistré par le serveur
  * @throws {Error} si non pris en charge, permission refusée ou erreur serveur
  */
-export async function subscribePush({ latitude = null, longitude = null, radiusKm = null } = {}) {
+export async function subscribePush({ latitude = null, longitude = null, radiusKm = null, anonymous = false } = {}) {
   const support = pushSupport();
   if (!support.supported) throw new Error(support.reason);
   const permission = await Notification.requestPermission();
@@ -68,7 +70,7 @@ export async function subscribePush({ latitude = null, longitude = null, radiusK
     await registration.showNotification('FloodWatch (démonstration)', {
       body: 'Notifications activées. Les alertes simulées s’afficheront ici.', icon: 'icons/icon-192.png',
     });
-    return { audience: session.isOperator ? 'OPERATOR' : 'CITIZEN', radiusKm };
+    return { audience: session.isOperator && !anonymous ? 'OPERATOR' : 'CITIZEN', radiusKm };
   }
 
   const { publicKey } = await api('/push/public-key');
@@ -76,7 +78,7 @@ export async function subscribePush({ latitude = null, longitude = null, radiusK
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) });
   }
-  return api('/push/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON(), latitude, longitude, radiusKm } });
+  return api('/push/subscriptions', { method: 'POST', anonymous, body: { subscription: subscription.toJSON(), latitude, longitude, radiusKm } });
 }
 
 /**

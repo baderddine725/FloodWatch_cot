@@ -9,7 +9,7 @@
  *  Version   : 1.0
  * ============================================================================
  */
-import { LEVELS, distanceKm, esc, levelOf } from '/shared/js/format.js';
+import { LEVELS, distanceKm, esc, isSimulated, levelOf } from '/shared/js/format.js';
 import { icon } from '/shared/js/icons.js';
 
 /**
@@ -73,6 +73,15 @@ export function roadStatus(s) {
 }
 
 /**
+ * Badge « Station simulée » : le public doit savoir que ces mesures ne viennent pas d'un vrai capteur.
+ * @param {object} s StationDto
+ * @returns {string} HTML, vide pour une vraie station
+ */
+export function simulatedTag(s) {
+  return isSimulated(s) ? '<span class="fw-simulated">Station simulée</span>' : '';
+}
+
+/**
  * Distance lisible (mètres en dessous d'un kilomètre).
  * @param {number} km distance
  * @returns {string} texte
@@ -103,7 +112,7 @@ export function pointRow(s, position, favorite = false) {
   const ico = !s.online ? icon('WifiOff', 20) : !s.roadOpen ? icon('TriangleAlert', 21) : icon('Waves', 22);
   return `<button type="button" class="c-point-row" data-open="${esc(s.code)}">
     <span class="c-point-icon ${roadClass(s)}">${ico}</span>
-    <span class="c-point-copy"><strong>${esc(s.name)}</strong>${roadStatus(s)}</span>
+    <span class="c-point-copy"><strong>${esc(s.name)}</strong>${roadStatus(s)}${simulatedTag(s)}</span>
     <span class="c-point-distance">${favorite ? filledIcon('Heart', 13) : ''}${distanceText(distanceTo(position, s))}${icon('ChevronRight', 15)}</span></button>`;
 }
 

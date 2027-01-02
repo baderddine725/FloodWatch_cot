@@ -10,7 +10,7 @@
  * ============================================================================
  */
 import { api } from '/shared/js/api.js';
-import { STATION_TYPES, esc, levelOf, num } from '/shared/js/format.js';
+import { STATION_TYPES, esc, isSimulated, levelOf, num } from '/shared/js/format.js';
 import { icon } from '/shared/js/icons.js';
 import { badge } from '/shared/js/components/badge.js';
 import { confirmDialog } from '/shared/js/components/modal.js';
@@ -52,7 +52,7 @@ export function mountStations(main, ctx) {
       const t = s.thresholds ?? {};
       return `<tr>
         <td><button type="button" class="table-link" data-open-station="${esc(s.code)}">${esc(s.name)}</button>
-          <small><span class="mono">${esc(s.code)}</span> · ${esc(STATION_TYPES[s.type] ?? s.type)}${s.address ? ` · ${esc(s.address)}` : ''}</small></td>
+          <small><span class="mono">${esc(s.code)}</span> · ${esc(STATION_TYPES[s.type] ?? s.type)}${s.address ? ` · ${esc(s.address)}` : ''}</small>${isSimulated(s) ? '<span class="fw-simulated">Station simulée</span>' : ''}</td>
         <td>${badge(levelOf(s))}${s.controlMode === 'MANUAL' ? '<small class="manual-tag">Mode manuel</small>' : ''}</td>
         <td>${num(t.criticalCm)} cm</td>
         <td><span class="threshold-values"><b>${num(t.yellowPct, 0)} %</b> / <b>${num(t.orangePct, 0)} %</b> / <b>${num(t.redPct, 0)} %</b></span></td>
