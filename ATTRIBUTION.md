@@ -30,6 +30,7 @@ Cochez l'option qui correspond à votre réalité et détaillez le périmètre.
 | Middleware — inscription des citoyens, limite par adresse IP, dernière connexion et tests associés (AM1, 02/01/2027) | Claude (Claude Code) | Code, tests, OpenAPI et collection Postman générés par l'IA à partir de la tâche AM1 ; relecture par Amine Ksontini à faire |
 | Tests unitaires (moteur d'alerte, UUIDv7) | GitHub Copilot | Auto-complétion de cas de tests JUnit 5 à partir des signatures |
 | Flux Node-RED (passerelle) | ChatGPT | Aide au débogage d'un sous-flux de filtrage des mesures aberrantes |
+| Simulation pilotée — API, commande de scénario du simulateur et tests associés (AM2, 02/01/2027) | Claude (Claude Code) | Code, tests, OpenAPI et collection Postman générés par l'IA à partir de la tâche AM2 ; relecture par Amine Ksontini à faire |
 | PWA — Service Worker (cache hors ligne) | GitHub Copilot | Suggestions sur la stratégie de cache (stale-while-revalidate) |
 | PWA — compte citoyen, synchronisation des favoris, page Simulation, panneau d'explication, bulletins FR/AR, mode démonstration et tests associés (30/12/2026) | Claude (Claude Code) | Code, textes (dont l'arabe, à faire relire), tests et documentation générés par l'IA à partir des tâches AH1 à AH6 ; relecture par Ahmed Kamoun à faire |
 | Scripts Bash (gen-certs.sh, Docker Compose) | ChatGPT | Génération d'un squelette d'invocation openssl pour mTLS |

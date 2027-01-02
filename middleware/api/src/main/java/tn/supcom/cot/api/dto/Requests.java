@@ -31,6 +31,10 @@ public final class Requests {
     public record Mode(String mode) {
     }
 
+    /** Scénario de pluie à lancer sur les stations simulées. */
+    public record Scenario(String scenario) {
+    }
+
     public record User(String username, String password, String fullName, List<String> roles, Boolean enabled) {
     }
 
