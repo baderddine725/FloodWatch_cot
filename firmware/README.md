@@ -4,8 +4,8 @@
   Fichier   : firmware/README.md
   Équipe    : FloodWatch (Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed)
   Auteur    : Ksontini Amine
-  Créé le   : 2026-11-05          Modifié le : 2026-11-05
-  Version   : 1.0
+  Créé le   : 2026-11-05          Modifié le : 2027-01-02
+  Version   : 1.1
 -->
 
 # Firmware de la station FloodWatch (ESP32)
@@ -100,3 +100,76 @@ faire monter l'eau.
 Si l'étape 1 échoue, le moniteur série affiche le code d'erreur MQTT (`[MQTT] échec rc=…`) :
 `rc=5` = mot de passe ou compte refusé (vérifier `STATION_CODE` / `STATION_PASSWORD`),
 `rc=-2` = broker injoignable (IP du PC, pare-feu, port 1883).
+
+## 5. Station virtuelle (Wokwi)
+
+[Wokwi](https://wokwi.com) simule la carte ESP32 et ses composants à l'écran. Il exécute **le même
+programme** que la vraie carte ; seule la configuration réseau change
+([`station_config.wokwi.h`](include/station_config.wokwi.h)). Montage : [`diagram.json`](diagram.json),
+mêmes broches qu'à la section 1 (vérifié par `backend/simulator/tests/test_wokwi.py`).
+
+### 5.1 Installation (une seule fois)
+
+1. Dans VS Code, installer l'extension **Wokwi** (`wokwi.wokwi-vscode`).
+2. `F1` → **Wokwi: Request a new License** : créer un compte gratuit et confirmer dans le navigateur.
+
+### 5.2 Lancer
+
+1. Ouvrir le dossier `firmware/` dans VS Code (**Fichier → Ouvrir le dossier**) : Wokwi y cherche `wokwi.toml`.
+2. Obtenir le programme, au choix :
+   - **le télécharger** : GitHub → *Actions* → *Back-end & IoT* → dernière exécution → `station-wokwi`, puis
+     copier `firmware.bin` et `firmware.elf` dans `firmware/.pio/build/wokwi/` ;
+   - **le compiler** avec l'extension PlatformIO IDE : `pio run -e wokwi` (environ 6 Go d'outils à la première
+     compilation).
+3. `F1` → **Wokwi: Start Simulator**.
+
+### 5.3 Démonstration : l'eau monte, la barrière se ferme
+
+Le capteur est à 30 cm du fond : plus la distance est petite, plus l'eau est haute. Il pleut un peu au
+départ, donc la station mesure toutes les 5 s. Chaque mesure s'affiche dans le moniteur série.
+
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Démarrer | `[MESURE] … barriere OPEN, feu GREEN` ; LED verte |
+| 2 | Cliquer sur le HC-SR04 et régler la distance à **10 cm** (100 %) | en 5 s environ : `[SECURITE] NORMAL -> LOCAL_SAFETY`, le servo tourne, LED rouge, buzzer |
+| 3 | Remettre **30 cm** | la barrière reste fermée, puis se rouvre **après 60 s** : `LOCAL_SAFETY -> NORMAL` |
+| 4 | Régler **100 cm** (hors de portée) | `capteur aveugle`, LED orange ; après **120 s** sous la pluie, fermeture de précaution sans buzzer (`DEGRADED`) |
+
+La fermeture se fait à 13 cm ou moins (85 %). Entre 30 et 85 %, le feu reste vert : le jaune et l'orange sont
+décidés par le Cloud, absent ici. La LED bleue de la carte clignote, car la station n'a pas de broker : la
+règle de sécurité fonctionne sans lui.
+
+Différences avec la vraie carte : la pluie est un curseur (à droite = sec, à gauche = forte pluie) ; le
+buzzer de Wokwi attend une note, il fait donc de simples clics ; l'écho n'a pas besoin du pont diviseur.
+
+### 5.4 Test automatique
+
+[`test/wokwi/barriere.test.yaml`](test/wokwi/barriere.test.yaml) rejoue les étapes 1 à 3. Il faut
+[wokwi-cli](https://docs.wokwi.com/wokwi-ci/cli-installation) et un jeton gratuit
+(<https://wokwi.com/dashboard/ci>, 50 minutes de simulation par mois) dans la variable `WOKWI_CLI_TOKEN`.
+**Ne jamais mettre ce jeton dans Git.** Le binaire est envoyé aux serveurs de Wokwi.
+
+```powershell
+cd firmware
+wokwi-cli lint          # vérifie le montage, sans jeton
+wokwi-cli . --scenario test/wokwi/barriere.test.yaml --timeout 150000
+```
+
+### 5.5 Liaison avec un broker (à tester)
+
+Cette partie n'a **pas encore été essayée**. Créer `include/station_config.wokwi.local.h` (ignoré par git) :
+
+```cpp
+#undef MQTT_HOST
+#undef MQTT_PASSWORD
+#define MQTT_HOST     "host.wokwi.internal"   // le PC, vu depuis la carte virtuelle
+#define MQTT_PASSWORD "valeur de STATION_PASSWORD dans backend/deploy/.env"
+```
+
+Puis démarrer la pile Docker sans le simulateur (section 4) et compiler sur le PC (le programme de GitHub n'a pas
+ce fichier). Points à vérifier :
+
+- l'accès au PC passe par la passerelle privée de Wokwi, livrée avec l'extension VS Code mais réservée aux
+  comptes payants selon leur documentation ;
+- la passerelle publique est surveillée par Wokwi et n'atteint pas le PC : ne pas y envoyer de vrai mot de passe ;
+- le broker Cloud impose TLS 1.3 et un certificat privé (`USE_TLS`, `CLOUD_CA_PEM`).
