@@ -28,6 +28,8 @@ Cochez l'option qui correspond à votre réalité et détaillez le périmètre.
 | :--- | :--- | :--- |
 | Documentation (docs/*.md, README) | ChatGPT | Relecture, reformulation et mise en forme Markdown |
 | Tests unitaires (moteur d'alerte, UUIDv7) | GitHub Copilot | Auto-complétion de cas de tests JUnit 5 à partir des signatures |
+| Assistant « Expliquer la situation » — API, appel à Gemini, contrôle du texte, texte automatique et tests associés (AM3, 02/01/2027) | Claude (Claude Code) | Code, consignes données à Gemini, tests et documentation générés par l'IA à partir de la tâche AM3 ; relecture par Amine Ksontini à faire |
+| Assistant « Expliquer la situation » — textes affichés pendant l'utilisation | Gemini (API Google) | Rédige l'explication d'une station à partir de ses seules mesures ; texte contrôlé par le serveur et signalé « généré par IA » |
 | Flux Node-RED (passerelle) | ChatGPT | Aide au débogage d'un sous-flux de filtrage des mesures aberrantes |
 | PWA — Service Worker (cache hors ligne) | GitHub Copilot | Suggestions sur la stratégie de cache (stale-while-revalidate) |
 | PWA — compte citoyen, synchronisation des favoris, page Simulation, panneau d'explication, bulletins FR/AR, mode démonstration et tests associés (30/12/2026) | Claude (Claude Code) | Code, textes (dont l'arabe, à faire relire), tests et documentation générés par l'IA à partir des tâches AH1 à AH6 ; relecture par Ahmed Kamoun à faire |

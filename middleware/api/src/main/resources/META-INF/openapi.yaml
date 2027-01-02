@@ -435,6 +435,45 @@ paths:
         - { name: code, in: path, required: true, schema: { type: string } }
         - { name: hours, in: query, schema: { type: integer, default: 24, minimum: 1, maximum: 2160 } }
       responses: { '200': { description: OK }, '404': { description: Station inconnue } }
+  /assistant/explain:
+    post:
+      tags: [Assistant]
+      security: [{ bearer: [] }]
+      summary: Expliquer en français la situation d'une station (OPERATOR, ADMIN)
+      description: |
+        L'IA reçoit seulement les mesures (`facts`), sans nom, compte ni position, et n'envoie aucune commande. Son texte
+        est contrôlé : un nombre, une couleur ou un état absent des mesures le fait remplacer par l'explication automatique,
+        comme une clé absente, un échec, un délai dépassé ou la limite d'appels par utilisateur. Réponse en moins de 12 s.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [station], properties: { station: { type: string, example: underpass-01 } } } } } }
+      responses:
+        '200':
+          description: Explication
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  text: { type: string }
+                  source: { type: string, enum: [llm, fallback], description: "llm : rédigé par l'IA, à vérifier ; fallback : phrases fixes" }
+                  generatedAt: { type: string, format: date-time }
+                  facts:
+                    type: object
+                    description: Valeurs utilisées ; une valeur inconnue est absente
+                    properties:
+                      alertLevel: { type: string, enum: [GREEN, YELLOW, ORANGE, RED] }
+                      levelCm: { type: number }
+                      levelPct: { type: number }
+                      slopeCmPerMin: { type: number }
+                      rain: { type: number, minimum: 0, maximum: 1 }
+                      minutesToOverflow: { type: number }
+                      barrier: { type: string, enum: [OPEN, CLOSED, UNKNOWN] }
+                      alertReasons: { type: string }
+                      offline: { type: boolean, description: présent seulement si la station ne répond plus }
+                      sensorFault: { type: boolean, description: présent seulement si le capteur est défaillant }
+                      minutesSinceMeasurement: { type: integer, description: âge de la dernière mesure dans ces deux cas }
+        '400': { description: Station absente de la requête, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Station inconnue, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /clients:
     get:
       tags: ["Clients d'API"]
