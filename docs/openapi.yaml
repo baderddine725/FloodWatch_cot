@@ -5,7 +5,7 @@ info:
   description: |
     API REST de la plateforme FloodWatch (Jakarta EE 11 / WildFly 42) – Sup'Com, module Cloud of Things 2026-2027.
     Authentification : `POST /auth/login` renvoie un jeton JWT à transmettre dans `Authorization: Bearer <jeton>`.
-    Rôles : OPERATOR (supervision, commandes), ADMIN (stations, seuils, comptes). Les routes publiques servent le front-office (espace citoyen).
+    Rôles : CITIZEN (inscription libre par `POST /auth/register`), OPERATOR (supervision, commandes), ADMIN (stations, seuils, comptes). Les routes publiques servent le front-office (espace citoyen).
     Clients d'API : `POST /auth/token` (client credentials) ; jeton à portée et zones, accepté sur `/intelligence/**` et les routes publiques.
     Temps réel : WebSocket `/ws/live` (option `?token=<jwt>` pour recevoir alertes et commandes).
   contact: { name: Équipe FloodWatch, url: "https://github.com/baderddine725/FloodWatch_cot" }
@@ -192,9 +192,19 @@ components:
         id: { type: string, format: uuid }
         username: { type: string }
         fullName: { type: string }
+        email: { type: string, format: email, nullable: true, description: vide pour les comptes créés par un administrateur }
         roles: { type: array, items: { type: string, enum: [CITIZEN, OPERATOR, ADMIN] } }
         enabled: { type: boolean }
         createdAt: { type: string, format: date-time }
+        lastLoginAt: { type: string, format: date-time, nullable: true, description: 'dernière connexion ; dans la réponse de `/auth/login`, la connexion précédente' }
+    Registration:
+      type: object
+      required: [fullName, username, email, password]
+      properties:
+        fullName: { type: string, maxLength: 100, example: Sami Ben Ali }
+        username: { type: string, pattern: '^[A-Za-z0-9._-]{3,50}$', example: sami.ariana }
+        email: { type: string, format: email, maxLength: 150, example: sami@exemple.tn }
+        password: { type: string, format: password, minLength: 8, maxLength: 128 }
   parameters:
     StationId:
       name: id
@@ -212,6 +222,21 @@ paths:
       tags: [Supervision]
       summary: État du service (base de données, broker MQTT)
       responses: { '200': { description: OK }, '503': { description: Base indisponible } }
+  /auth/register:
+    post:
+      tags: [Authentification]
+      summary: Créer un compte citoyen
+      description: |
+        Route publique. Le serveur impose le rôle `CITIZEN` : un champ `roles` ajouté à la requête est ignoré.
+        N'ouvre pas de session : appeler ensuite `/auth/login`. Le message d'erreur nomme le champ en cause.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Registration' } } }
+      responses:
+        '201': { description: Compte créé, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { description: Saisie refusée, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Identifiant ou e-mail déjà pris (sans tenir compte de la casse), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: 'Trop d''inscriptions depuis cette adresse IP (5 par heure par défaut, REGISTRATION_MAX_PER_HOUR)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /auth/login:
     post:
       tags: [Authentification]

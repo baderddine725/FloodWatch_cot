@@ -467,6 +467,261 @@
               }
             }
           ]
+        },
+        {
+          "name": "Inscription avec un rôle ADMIN -> compte CITIZEN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Citoyen Postman\",\n  \"username\": \"{{citizenUser}}\",\n  \"email\": \"{{citizenUser}}@exemple.tn\",\n  \"password\": \"citoyen123!\",\n  \"roles\": [\n    \"ADMIN\"\n  ]\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Limite : REGISTRATION_MAX_PER_HOUR inscriptions par heure et par adresse IP (5 par défaut), ensuite 429",
+                  "pm.collectionVariables.set(\"citizenUser\", \"postman-\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"rôle CITIZEN imposé\", () => pm.expect(j.roles).to.eql([\"CITIZEN\"]));",
+                  "pm.test(\"pas de mot de passe dans la réponse\", () => pm.expect(j).to.not.have.property(\"password\"));",
+                  "pm.collectionVariables.set(\"citizenId\", j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription en double -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Citoyen Postman\",\n  \"username\": \"{{citizenUser}}\",\n  \"email\": \"{{citizenUser}}@exemple.tn\",\n  \"password\": \"citoyen123!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"champ nommé\", () => pm.expect(pm.response.json().error).to.include(\"username\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription, mot de passe trop court -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Citoyen Postman\",\n  \"username\": \"postman-court\",\n  \"email\": \"postman-court@exemple.tn\",\n  \"password\": \"court\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"champ nommé\", () => pm.expect(pm.response.json().error).to.include(\"password\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login citoyen",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{citizenUser}}\",\n  \"password\": \"citoyen123!\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"citizenToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profil citoyen : e-mail et dernière connexion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{citizenToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"e-mail\", () => pm.expect(j.email).to.include(\"@exemple.tn\"));",
+                  "pm.test(\"dernière connexion\", () => pm.expect(Date.now() - Date.parse(j.lastLoginAt)).to.be.below(60000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Citoyen ne peut pas lister les comptes -> 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{citizenToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1081,6 +1336,34 @@
               }
             }
           ]
+        },
+        {
+          "name": "Supprimer le citoyen de test",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{citizenId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{citizenId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -1092,6 +1375,18 @@
     },
     {
       "key": "token",
+      "value": ""
+    },
+    {
+      "key": "citizenUser",
+      "value": ""
+    },
+    {
+      "key": "citizenId",
+      "value": ""
+    },
+    {
+      "key": "citizenToken",
       "value": ""
     }
   ]

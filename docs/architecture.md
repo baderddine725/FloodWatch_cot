@@ -109,6 +109,9 @@ Bearer (aucun cookie), ce qui évite toute dépendance aux cookies tiers.
 
 - JWT HS256 (secret `JWT_SECRET`), rôles `CITIZEN`, `OPERATOR`, `ADMIN` vérifiés par filtre JAX-RS ;
   mots de passe PBKDF2-HMAC-SHA256 (210 000 itérations).
+- Inscription publique (`POST /api/auth/register`) : rôle `CITIZEN` imposé par le serveur, identifiant et
+  e-mail uniques sans tenir compte de la casse, 5 comptes par heure et par adresse IP
+  (`REGISTRATION_MAX_PER_HOUR`). Les comptes opérateur et administrateur sont créés par un administrateur.
 - TLS : WildFly termine le HTTPS/WSS (listener Undertow sur 443, magasin PKCS12 Elytron rechargé
   à chaud après chaque renouvellement Let's Encrypt), HTTP 80 redirigé, HSTS ; Mosquitto 8883 ;
   broker local en WPA2 avec ACL par station.
