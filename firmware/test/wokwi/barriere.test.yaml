@@ -1,0 +1,32 @@
+# =============================================================================
+#  Module    : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
+#  Couche    : firmware – back-end & IoT
+#  Fichier   : firmware/test/wokwi/barriere.test.yaml
+#  Équipe    : FloodWatch – Auteur : Ksontini Amine (avec l'aide de Claude, voir ATTRIBUTION.md)
+#  Créé le   : 2027-01-02          Modifié le : 2027-01-02          Version : 1.0
+#  Rôle      : règle de sécurité locale sur la station virtuelle, sans Cloud : l'eau monte, la
+#              barrière se ferme ; l'eau redescend, la barrière se rouvre après 60 s.
+#  Lancement : voir firmware/README.md, section 5.4
+# =============================================================================
+name: "FloodWatch : la montée de l'eau ferme la barrière"
+version: 1
+author: 'Ksontini Amine'
+
+steps:
+  # au départ : il pleut un peu, le fond est à 30 cm, tout est ouvert
+  - wait-serial: 'barriere OPEN, feu GREEN'
+  - expect-pin: { part-id: esp, name: D27, value: 1 }
+  - expect-pin: { part-id: esp, name: D25, value: 0 }
+
+  # l'eau monte : surface à 10 cm du capteur, soit 100 % du niveau critique
+  - set-control: { part-id: niveau, name: distance, value: 10 }
+  - wait-serial: '[SECURITE] NORMAL -> LOCAL_SAFETY'
+  - wait-serial: 'barriere CLOSED, feu RED'
+  - expect-pin: { part-id: esp, name: D25, value: 1 }
+  - expect-pin: { part-id: esp, name: D27, value: 0 }
+
+  # l'eau redescend : réouverture seulement après 60 s sous le seuil orange
+  - set-control: { part-id: niveau, name: distance, value: 30 }
+  - wait-serial: '[SECURITE] LOCAL_SAFETY -> NORMAL'
+  - wait-serial: 'barriere OPEN, feu GREEN'
+  - expect-pin: { part-id: esp, name: D27, value: 1 }

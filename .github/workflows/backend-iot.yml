@@ -3,7 +3,7 @@
 #  Couche    : back-end & IoT – intégration continue
 #  Fichier   : .github/workflows/backend-iot.yml
 #  Équipe    : FloodWatch – Auteur : Ksontini Amine
-#  Créé le   : 2026-11-05          Modifié le : 2026-12-07          Version : 1.1 (Java 25, Node.js 26.14.0)
+#  Créé le   : 2026-11-05          Modifié le : 2027-01-02          Version : 1.2 (station virtuelle Wokwi)
 #  Rôle      : tests de la partie Back-end & IoT à chaque push / pull request qui la touche
 #              (bonne pratique n° 11 du cours : CI). Cinq tâches indépendantes, en parallèle.
 # =============================================================================
@@ -118,6 +118,18 @@ jobs:
         run: |
           cp include/station_config.example.h include/station_config.h
           pio run
+      - name: Compilation de la station virtuelle (Wokwi)
+        run: pio run -e wokwi
+      - name: Programme de la station virtuelle (à télécharger, évite d'installer les outils ESP32)
+        uses: actions/upload-artifact@v4
+        with:
+          name: station-wokwi
+          path: |
+            firmware/.pio/build/wokwi/firmware.bin
+            firmware/.pio/build/wokwi/firmware.elf
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
 
   brokers:
     name: Brokers, ACL et TLS 1.3 (Docker)

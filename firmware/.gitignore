@@ -1,2 +1,3 @@
 .pio/
 include/station_config.h
+include/station_config.wokwi.local.h

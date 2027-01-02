@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "author": "FloodWatch - Ksontini Amine (avec l'aide de Claude, voir ATTRIBUTION.md)",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 60, "left": 330, "attrs": {} },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "niveau",
+      "top": -30,
+      "left": 510,
+      "attrs": { "distance": "30" }
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "pluie",
+      "top": -70,
+      "left": 40,
+      "attrs": { "value": "800", "travelLength": "30" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledRouge",
+      "top": 70,
+      "left": 120,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledOrange",
+      "top": 140,
+      "left": 120,
+      "attrs": { "color": "orange" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledVerte",
+      "top": 210,
+      "left": 120,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 120,
+      "left": 190,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 190,
+      "left": 190,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "top": 260,
+      "left": 190,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "sirene",
+      "top": 300,
+      "left": 120,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "barriere",
+      "top": 290,
+      "left": 510,
+      "attrs": { "horn": "single", "hornColor": "#d22" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "niveau:TRIG", "esp:D5", "gold", [ "v85" ] ],
+    [ "niveau:ECHO", "esp:D18", "green", [ "v75.5" ] ],
+    [ "niveau:VCC", "esp:VIN", "red", [ "v212", "*", "v60", "h-10" ] ],
+    [ "niveau:GND", "esp:GND.1", "black", [ "v142.7" ] ],
+    [ "pluie:SIG", "esp:D34", "blue", [ "h-15", "v40", "*", "h-25" ] ],
+    [ "pluie:VCC", "esp:3V3", "red", [ "h-25", "v70", "*", "h20" ] ],
+    [ "pluie:GND", "esp:GND.1", "black", [ "h214" ] ],
+    [ "ledRouge:A", "r1:1", "red", [ "v13.6" ] ],
+    [ "r1:2", "esp:D25", "red", [ "h41" ] ],
+    [ "ledRouge:C", "esp:GND.2", "black", [ "v14", "h-35", "*", "v78", "h-20" ] ],
+    [ "ledOrange:A", "r2:1", "orange", [ "v13.6" ] ],
+    [ "r2:2", "esp:D26", "orange", [ "h31" ] ],
+    [ "ledOrange:C", "esp:GND.2", "black", [ "v14", "h-35", "*", "v78", "h-20" ] ],
+    [ "ledVerte:A", "r3:1", "green", [ "v13.6" ] ],
+    [ "r3:2", "esp:D27", "green", [ "h41" ] ],
+    [ "ledVerte:C", "esp:GND.2", "black", [ "v14", "h-35", "*", "v78", "h-20" ] ],
+    [ "sirene:2", "esp:D14", "purple", [ "v18", "h143" ] ],
+    [ "sirene:1", "esp:GND.2", "black", [ "v10", "h-47", "*", "v78", "h-20" ] ],
+    [ "barriere:PWM", "esp:D13", "orange", [ "h-40", "*", "v93", "h-28" ] ],
+    [ "barriere:V+", "esp:VIN", "red", [ "h-30", "*", "v60", "h-10" ] ],
+    [ "barriere:GND", "esp:GND.1", "black", [ "h-20" ] ]
+  ],
+  "dependencies": {}
+}

@@ -5,8 +5,8 @@
  *  Fichier   : firmware/src/main.cpp – station FloodWatch (ESP32)
  *  Équipe    : FloodWatch (Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed)
  *  Auteur    : Ksontini Amine
- *  Créé le   : 2026-11-02          Modifié le : 2026-11-23
- *  Version   : 1.3.1
+ *  Créé le   : 2026-11-02          Modifié le : 2027-01-02
+ *  Version   : 1.3.2
  * ============================================================================
  *  Fonctions :
  *   - mesure du niveau d'eau (HC-SR04, médiane de 5 échos) et de la pluie (ADC) ;
@@ -29,7 +29,9 @@
  *     fermeture de précaution, sans sirène (mode DEGRADED) ;
  *   - verrou de sécurité : une commande d'ouverture est refusée au-dessus du seuil rouge ;
  *   - Thing Description W3C WoT 1.1 publiée (retenue) sur floodwatch/stations/<code>/td
- *     à chaque connexion (gabarit généré et validé par backend/simulator/tools/export_td.py).
+ *     à chaque connexion (gabarit généré et validé par backend/simulator/tools/export_td.py) ;
+ *   - v1.3.2 : même programme sur la station virtuelle Wokwi (FW_WOKWI, pio run -e wokwi) :
+ *     autre fichier de configuration, et chaque mesure affichée sur le port série.
  * ============================================================================
  */
 #include <Arduino.h>
@@ -39,7 +41,11 @@
 #include <ArduinoJson.h>
 #include <ESP32Servo.h>
 #include <Preferences.h>
+#if FW_WOKWI
+#include "station_config.wokwi.h"
+#else
 #include "station_config.h"
+#endif
 #include "td_template.h"
 #include "fw_core.h"
 
@@ -329,6 +335,7 @@ void ensureWifi() {
 }
 
 void ensureMqtt() {
+  if (MQTT_HOST[0] == '\0') return;  // station autonome (Wokwi sans broker)
   if (mqtt.connected() || WiFi.status() != WL_CONNECTED || millis() - lastMqttTryMs < 5000) return;
   lastMqttTryMs = millis();
   Serial.println("[MQTT] connexion...");
@@ -425,6 +432,12 @@ void loop() {
     bool wasWatch = watchMode();
     measure();
     localSafetyRule();          // toujours appliquée, connecté ou non
+#if FW_WOKWI
+    if (sensorOk) Serial.printf("[MESURE] niveau %.1f cm (%.0f %%)", levelCm, levelPct());
+    else Serial.print("[MESURE] capteur aveugle");
+    Serial.printf(", pluie %.2f, barriere %s, feu %s\n", rain, out.barrierClosed ? "CLOSED" : "OPEN",
+                  fw::lightName(out.light));
+#endif
     publishTelemetry();
     if (wasWatch != watchMode()) publishState();
   }

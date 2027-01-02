@@ -1,0 +1,13 @@
+# =============================================================================
+#  Module    : Cloud of Things – FloodWatch (Sup'Com 2026-2027)
+#  Couche    : firmware – back-end & IoT
+#  Fichier   : firmware/wokwi.toml
+#  Équipe    : FloodWatch – Auteur : Ksontini Amine (avec l'aide de Claude, voir ATTRIBUTION.md)
+#  Créé le   : 2027-01-02          Modifié le : 2027-01-02          Version : 1.0
+#  Rôle      : station virtuelle. Wokwi exécute le binaire compilé par PlatformIO (pio run -e wokwi)
+#              sur le montage de diagram.json. Mode d'emploi : firmware/README.md, section 5.
+# =============================================================================
+[wokwi]
+version = 1
+firmware = '.pio/build/wokwi/firmware.bin'
+elf = '.pio/build/wokwi/firmware.elf'
