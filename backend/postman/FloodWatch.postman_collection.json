@@ -148,6 +148,67 @@
           ]
         },
         {
+          "name": "Bulletins publiés (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bulletins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bulletins"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"aucun brouillon ni auteur\", () => pm.response.json().forEach((b) => { pm.expect(b.status).to.equal(\"PUBLISHED\"); pm.expect(b).to.not.have.property(\"author\"); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Brouillons sans jeton -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bulletins?status=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bulletins"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Historique 60 min",
           "request": {
             "method": "GET",
@@ -688,6 +749,136 @@
           ]
         },
         {
+          "name": "Préparer un bulletin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bulletins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bulletins"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"brouillon en deux langues\", () => { const b = pm.response.json(); pm.expect(b.status).to.equal(\"DRAFT\"); pm.expect(b.textFr).to.not.be.empty; pm.expect(b.textAr).to.not.be.empty; });",
+                  "pm.collectionVariables.set(\"bulletin\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Corriger le brouillon",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bulletins/{{bulletin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bulletins",
+                "{{bulletin}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"textFr\": \"Essai Postman, ne pas publier.\",\n  \"textAr\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"texte corrigé\", () => pm.expect(pm.response.json().textFr).to.equal(\"Essai Postman, ne pas publier.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publier sans texte arabe -> 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bulletins/{{bulletin}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bulletins",
+                "{{bulletin}}",
+                "publish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tous les bulletins",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bulletins?status=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bulletins"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"le brouillon est resté brouillon\", () => pm.expect(pm.response.json().find((b) => b.id === pm.collectionVariables.get(\"bulletin\")).status).to.equal(\"DRAFT\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "KPI 7 jours",
           "request": {
             "method": "GET",
@@ -1086,6 +1277,10 @@
     }
   ],
   "variable": [
+    {
+      "key": "bulletin",
+      "value": ""
+    },
     {
       "key": "station",
       "value": "underpass-01"
