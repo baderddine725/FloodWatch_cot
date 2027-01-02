@@ -72,7 +72,7 @@ Erreur mesurée sur une montée linéaire : < 20 % (objectif du § 2.5), voir `A
 ## Persistance (PostgreSQL)
 
 `stations`, `measurements` (index station+date), `alerts` (horodatages de fermeture/réouverture pour les KPI),
-`commands` (audit et acquittement), `identities`, `push_subscriptions`, `app_settings` (clés VAPID),
+`commands` (audit et acquittement), `identities`, `push_subscriptions`, `citizen_preferences`, `app_settings` (clés VAPID),
 `prediction_records` (ce que le modèle annonçait, puis ce qui a été mesuré) et `sensor_diagnostics`
 (chaque lecture du capteur avec son verdict, y compris celles que la passerelle écarte) — voir
 [`ml-architecture.md`](ml-architecture.md).
