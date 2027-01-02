@@ -270,5 +270,18 @@ que sur leurs noms DNS : ajoutez-les au fichier hosts, ou forcez l'en-tête `Hos
 | `JWT_SECRET` (≥ 32 car.), `JWT_TTL_SECONDS` | aléatoire, 28800 | jetons |
 | `ADMIN_USERNAME/PASSWORD`, `OPERATOR_USERNAME/PASSWORD` | admin / operator | comptes créés au 1er démarrage |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | générées | Web Push |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | –, `gemini-3.5-flash-lite` | assistant « Expliquer la situation » ; sans clé, texte automatique |
+| `ASSISTANT_MAX_PER_HOUR` | 30 | appels à l'IA par utilisateur et par heure |
 | `STATION_OFFLINE_AFTER_SECONDS`, `COMMAND_ACK_TIMEOUT_SECONDS` | 45, 15 | supervision |
 | `SEED_DEMO_STATIONS` | true | crée les 2 stations de la maquette |
+
+### Clé de l'assistant (Gemini)
+
+1. Créer une clé sur <https://aistudio.google.com/apikey>. Offre gratuite : Google peut réutiliser les textes envoyés ;
+   l'API n'envoie que des mesures de station, sans nom, compte ni position.
+2. Sur la VM : `sudo nano /etc/floodwatch/floodwatch.env`, ajouter `GEMINI_API_KEY=<clé>`, puis
+   `sudo systemctl restart floodwatch-wildfly`. En local : `backend/deploy/.env` (ignoré par Git).
+3. Vérifier : *Expliquer la situation* affiche « Texte généré par IA ». Sinon, la raison est enregistrée :
+   `sudo -u postgres psql floodwatch -c "select created_at, source, reason from assistant_logs order by 1 desc limit 5"`.
+
+La clé ne doit jamais être mise dans Git, dans le front-end ou dans un message. Si elle a fuité : la supprimer et en créer une autre.

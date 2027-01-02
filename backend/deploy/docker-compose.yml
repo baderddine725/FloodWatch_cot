@@ -87,6 +87,9 @@ services:
       CORS_ALLOWED_ORIGINS: ""
       # Entrée météo de la prévision : none (défaut, persistance) ou open-meteo (stations réelles).
       FORECAST_WEATHER_PROVIDER: ${FORECAST_WEATHER_PROVIDER:-none}
+      # Assistant « Expliquer la situation » ; sans clé, explication automatique.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       # Modèles appris déposés par le service « trainer » (profil ml) : champion et challenger.
       ML_MODELS_DIR: /opt/floodwatch/ml/models
       # Certificat présenté aux navigateurs : AC privée (scripts/gen-certs.sh -> certs/server.p12)

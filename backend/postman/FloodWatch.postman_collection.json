@@ -877,6 +877,81 @@
           ]
         },
         {
+          "name": "Expliquer la situation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assistant/explain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assistant",
+                "explain"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"station\": \"{{station}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"texte, origine et valeurs\", () => { const r = pm.response.json(); pm.expect(r.text).to.not.be.empty; pm.expect(r.source).to.be.oneOf([\"llm\", \"fallback\"]); pm.expect(r.facts).to.have.property(\"alertLevel\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Expliquer une station inconnue -> 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assistant/explain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assistant",
+                "explain"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"station\": \"nulle-part\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Station passée en MANUAL",
           "request": {
             "method": "GET",

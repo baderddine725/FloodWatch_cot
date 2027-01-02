@@ -69,6 +69,13 @@ Prédiction (Strategy) : régression linéaire par moindres carrés sur 2 min (�
 décorée d'un rejet des valeurs aberrantes par médiane locale (échos du HC-SR04).
 Erreur mesurée sur une montée linéaire : < 20 % (objectif du § 2.5), voir `AlertEngineTest`.
 
+## Assistant « Expliquer la situation »
+
+`AssistantManager` décrit l'état d'une station à l'opérateur ; il n'envoie aucune commande et ne change aucune alerte.
+`GeminiClient` ne reçoit que les valeurs de `SituationFacts` (ni nom, ni compte, ni position). `TextChecker` refuse le texte si
+un nombre (avec son unité), la couleur, la tendance ou l'état de la barrière ne correspond pas aux mesures. Clé absente, échec, délai
+de 8 s dépassé, limite d'appels ou texte refusé : `FallbackText` rédige l'explication. Chaque demande est tracée dans `assistant_logs`.
+
 ## Persistance (PostgreSQL)
 
 `stations`, `measurements` (index station+date), `alerts` (horodatages de fermeture/réouverture pour les KPI),

@@ -41,6 +41,10 @@ public final class Requests {
     public record PushKeys(String p256dh, String auth) {
     }
 
+    /** Station à expliquer (code ou identifiant). */
+    public record Explain(String station) {
+    }
+
     public record PushSubscriptionJson(String endpoint, PushKeys keys) {
     }
 
