@@ -5,8 +5,8 @@
  *  Fichier   : Requests.java
  *  Équipe    : FloodWatch (Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed)
  *  Auteur    : Ksontini Amine
- *  Créé le   : 2026-11-02          Modifié le : 2026-11-02
- *  Version   : 1.0
+ *  Créé le   : 2026-11-02          Modifié le : 2027-01-02
+ *  Version   : 1.1
  * ============================================================================
  */
 package tn.supcom.cot.api.dto;
@@ -31,6 +31,10 @@ public final class Requests {
     }
 
     public record PushKeys(String p256dh, String auth) {
+    }
+
+    /** Station à expliquer (code ou identifiant). */
+    public record Explain(String station) {
     }
 
     public record PushSubscriptionJson(String endpoint, PushKeys keys) {
