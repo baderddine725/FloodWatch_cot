@@ -321,6 +321,37 @@
           ]
         },
         {
+          "name": "Préférences sans jeton -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "preferences"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Login invalide -> 401",
           "request": {
             "method": "POST",
@@ -1020,6 +1051,110 @@
           ]
         },
         {
+          "name": "Enregistrer ses préférences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "preferences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"favorites\": [\"{{station}}\", \"station-inconnue\"],\n  \"radiusKm\": 3.5\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"station inconnue ignorée\", () => pm.expect(pm.response.json()).to.deep.equal({ favorites: [pm.collectionVariables.get(\"station\")], radiusKm: 3.5 }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relire ses préférences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "preferences"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"préférences gardées\", () => pm.expect(pm.response.json()).to.deep.equal({ favorites: [pm.collectionVariables.get(\"station\")], radiusKm: 3.5 }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rayon de 50 km -> 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "preferences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"favorites\": [],\n  \"radiusKm\": 50\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Historique des commandes",
           "request": {
             "method": "GET",
@@ -1400,6 +1535,35 @@
                 "exec": [
                   "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"seuil rouge\", () => pm.expect(pm.response.json().thresholds.redPct).to.eql(80));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Préférences d'un autre compte invisibles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "preferences"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"pas celles de l'opérateur\", () => pm.expect(pm.response.json().radiusKm).to.not.equal(3.5));"
                 ]
               }
             }

@@ -167,6 +167,11 @@ components:
         acknowledgedBy: { type: string }
         barrierClosedAt: { type: string, format: date-time }
         barrierReopenedAt: { type: string, format: date-time }
+    Preferences:
+      type: object
+      properties:
+        favorites: { type: array, items: { type: string }, description: codes de stations, example: [wadi-01] }
+        radiusKm: { type: number, minimum: 1, maximum: 10, example: 5 }
     Command:
       type: object
       properties:
@@ -571,6 +576,25 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     put: { tags: [Comptes], security: [{ bearer: [] }], summary: Modifier un compte (ADMIN), responses: { '200': { description: OK } } }
     delete: { tags: [Comptes], security: [{ bearer: [] }], summary: Supprimer un compte (ADMIN), responses: { '204': { description: Supprimé } } }
+  /me/preferences:
+    get:
+      tags: [Compte]
+      security: [{ bearer: [] }]
+      summary: Préférences du compte connecté
+      description: Le compte est celui du jeton. `radiusKm` est absent tant que rien n'a été enregistré.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Preferences' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Compte]
+      security: [{ bearer: [] }]
+      summary: Remplacer les préférences du compte connecté
+      description: Les codes de stations inconnus sont ignorés ; la réponse contient ce qui a été enregistré.
+      requestBody: { required: true, content: { application/json: { schema: { allOf: [{ $ref: '#/components/schemas/Preferences' }, { required: [favorites, radiusKm] }] } } } }
+      responses:
+        '200': { description: Préférences enregistrées, content: { application/json: { schema: { $ref: '#/components/schemas/Preferences' } } } }
+        '400': { description: Champ manquant ou rayon hors limites, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /push/public-key:
     get: { tags: [Notifications], summary: Clé publique VAPID, responses: { '200': { description: OK } } }
   /push/subscriptions:

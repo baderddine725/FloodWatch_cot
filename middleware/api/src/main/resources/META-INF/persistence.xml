@@ -14,6 +14,7 @@
         <class>tn.supcom.cot.api.entities.Alert</class>
         <class>tn.supcom.cot.api.entities.ActuatorCommand</class>
         <class>tn.supcom.cot.api.entities.PushSubscription</class>
+        <class>tn.supcom.cot.api.entities.CitizenPreferences</class>
         <class>tn.supcom.cot.api.entities.AppSetting</class>
         <class>tn.supcom.cot.api.entities.AssistantLog</class>
         <class>tn.supcom.cot.api.entities.PredictionRecord</class>
