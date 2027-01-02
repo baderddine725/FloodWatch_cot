@@ -5,8 +5,8 @@
  *  Fichier   : Identity.java
  *  Équipe    : FloodWatch (Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed)
  *  Auteur    : Ksontini Amine
- *  Créé le   : 2026-11-02          Modifié le : 2026-11-02
- *  Version   : 1.0
+ *  Créé le   : 2026-11-02          Modifié le : 2027-01-02
+ *  Version   : 1.1
  * ============================================================================
  */
 package tn.supcom.cot.iam.entities;
@@ -39,10 +39,16 @@ public class Identity extends UUIDPKEntity implements Principal {
     private String providedScopes = "";
     @Column(name = "full_name")
     private String fullName;
+    /** Adresse e-mail en minuscules ; vide pour les comptes créés avant l'inscription ou par un administrateur. */
+    @Column(length = 191, unique = true)
+    private String email;
     @Column(nullable = false)
     private boolean enabled = true;
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
+    /** Dernière connexion réussie ; vide tant que le compte ne s'est jamais connecté. */
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
 
     public String getUsername() {
         return username;
@@ -96,6 +102,14 @@ public class Identity extends UUIDPKEntity implements Principal {
         this.fullName = fullName;
     }
 
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -106,5 +120,10 @@ public class Identity extends UUIDPKEntity implements Principal {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** @return la dernière connexion, écrite par {@code IdentityRepository.recordLogin} */
+    public Instant getLastLoginAt() {
+        return lastLoginAt;
     }
 }

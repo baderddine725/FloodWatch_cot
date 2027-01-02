@@ -77,6 +77,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD}
       OPERATOR_USERNAME: ${OPERATOR_USERNAME:-operator}
       OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?OPERATOR_PASSWORD}
+      # Inscriptions de citoyens acceptées par adresse IP et par heure (0 : fermées)
+      REGISTRATION_MAX_PER_HOUR: ${REGISTRATION_MAX_PER_HOUR:-5}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:floodwatch@supcom.tn}

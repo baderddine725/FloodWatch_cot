@@ -5,8 +5,8 @@
  *  Fichier   : Requests.java
  *  Équipe    : FloodWatch (Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed)
  *  Auteur    : Ksontini Amine
- *  Créé le   : 2026-11-02          Modifié le : 2026-11-02
- *  Version   : 1.0
+ *  Créé le   : 2026-11-02          Modifié le : 2027-01-02
+ *  Version   : 1.1
  * ============================================================================
  */
 package tn.supcom.cot.api.dto;
@@ -19,6 +19,10 @@ public final class Requests {
     }
 
     public record Login(String username, String password) {
+    }
+
+    /** Inscription d'un citoyen. Aucun champ « rôle » : le serveur impose CITIZEN. */
+    public record Register(String fullName, String username, String email, String password) {
     }
 
     public record Command(String actuator, String value) {
