@@ -5,8 +5,8 @@
  *  Fichier   : Requests.java
  *  Équipe    : FloodWatch (Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed)
  *  Auteur    : Ksontini Amine
- *  Créé le   : 2026-11-02          Modifié le : 2026-11-02
- *  Version   : 1.0
+ *  Créé le   : 2026-11-02          Modifié le : 2027-01-02
+ *  Version   : 1.1
  * ============================================================================
  */
 package tn.supcom.cot.api.dto;
@@ -25,6 +25,10 @@ public final class Requests {
     }
 
     public record Mode(String mode) {
+    }
+
+    /** Scénario de pluie à lancer sur les stations simulées. */
+    public record Scenario(String scenario) {
     }
 
     public record User(String username, String password, String fullName, List<String> roles, Boolean enabled) {

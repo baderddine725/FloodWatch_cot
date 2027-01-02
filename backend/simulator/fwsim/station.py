@@ -4,8 +4,8 @@
 #  Fichier   : backend/simulator/fwsim/station.py
 #  Équipe    : FloodWatch (Guesmi Baderddine, Ksontini Amine, Kamoun Ahmed)
 #  Auteur    : Ksontini Amine
-#  Créé le   : 2026-11-02          Modifié le : 2026-11-03
-#  Version   : 1.1
+#  Créé le   : 2026-11-02          Modifié le : 2027-01-02
+#  Version   : 1.2
 # =============================================================================
 """Station virtuelle : même comportement que firmware/src/main.cpp.
 
@@ -13,6 +13,8 @@
 * publication MQTT : telemetry, heartbeat (15 s), state (retenu), status online/offline (LWT retenu),
   td (Thing Description retenue, nouveau en 1.1) ;
 * exécution des commandes du Cloud (barrière, feu, sirène, période) avec acquittement ;
+* changement de scénario de pluie à distance (``scenario`` sur ``…/cmd``), propre au simulateur :
+  une vraie station répond « actionneur inconnu » ;
 * configuration retenue (seuils) reçue sur ``…/config`` ;
 * RÈGLE DE SÉCURITÉ LOCALE : fermeture autonome au seuil rouge sans attendre le Cloud,
   réouverture seulement après ``reopenDelaySec`` sous le seuil orange ;
@@ -37,11 +39,11 @@ from .features import FeatureState
 from .topology import LevelHistory
 from .mqtt_service import MqttService
 from .sensor import Condition, FaultPlan, Reading, SensorPhysics, UltrasonicSensor, summarize
-from .scenarios import RainScenario, scenario_for
+from .scenarios import SCENARIOS, RainScenario, scenario_for
 from .wot import ThingDescriptionFactory
 
 HEARTBEAT_SEC = 15
-FIRMWARE = "sim-1.3.0"
+FIRMWARE = "sim-1.4.0"   # le préfixe « sim- » désigne une station simulée (middleware, front-end)
 log = logging.getLogger("fwsim.station")
 
 
@@ -82,6 +84,7 @@ class VirtualStation:
         self.cloud_sampling = "NORMAL"
         self.local_safety = False
         self.sim_t = 0.0
+        self.scenario_start = 0.0      # instant (sim_t) où le scénario courant a commencé
         self.last_tel = -1e9
         self.last_hb = -1e9
         self.last_publish = None
@@ -172,10 +175,22 @@ class VirtualStation:
             if value not in ("NORMAL", "WATCH"):
                 return False, "mode inconnu"
             self.cloud_sampling = value
+        elif actuator == "scenario":
+            name = value.lower()
+            if name not in SCENARIOS:
+                return False, f"scénario inconnu : {name}"
+            # Le temps simulé continue (historique lu par les stations aval, indicateurs du capteur) :
+            # seule l'origine du scénario change. Le niveau d'eau évolue à partir de sa valeur actuelle.
+            self.scenario_start = self.sim_t
+            self.scenario = scenario_for(name)
         else:
             return False, f"actionneur inconnu : {actuator}"
         self._log(logging.INFO, f"commande {actuator}={value} exécutée", "cmd")
         return True, None
+
+    def scenario_t(self):
+        """Temps écoulé depuis le début du scénario courant (s simulées)."""
+        return self.sim_t - self.scenario_start
 
     def believed_level(self):
         """Niveau que la station croit : sa dernière lecture VALIDE, comme le firmware.
@@ -196,7 +211,7 @@ class VirtualStation:
     def read_sensor(self) -> Reading:
         """Lit le capteur simulé et retient ce que le firmware en retiendrait (``measure()``)."""
         height = self.thresholds["sensorHeightCm"]
-        if self.scenario.sensor_fault(self.sim_t):   # panne franche du scénario : plus aucun écho
+        if self.scenario.sensor_fault(self.scenario_t()):   # panne franche du scénario : plus aucun écho
             reading = summarize([], height, Condition.DROPOUT)
         else:
             reading = self.sensor.read(self.level, height, self.sim_t, self.faults.at(self.sim_t))
@@ -245,7 +260,7 @@ class VirtualStation:
     def step(self, dt_sim):
         """Modèle réservoir : dL/dt = a·pluie(t − retard) − b·L + Σ g·L_amont(t − τ) (cm/min)."""
         self.sim_t += dt_sim
-        self.rain = self.scenario.rain(max(0.0, self.sim_t - self.info.rain_lag_s))
+        self.rain = self.scenario.rain(max(0.0, self.scenario_t() - self.info.rain_lag_s))
         dmin = dt_sim / 60.0
         upstream = sum(g * h.at(self.sim_t - travel) for h, travel, g in self.inflows)
         self.level += (self.scenario.inflow * self.rain - self.scenario.drain * self.level + upstream) * dmin

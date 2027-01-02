@@ -3,11 +3,12 @@
 #  Couche    : simulateur – tests
 #  Fichier   : backend/simulator/tests/test_station.py
 #  Équipe    : FloodWatch – Auteur : Ksontini Amine
-#  Créé le   : 2026-11-03          Modifié le : 2026-11-03          Version : 1.0
+#  Créé le   : 2026-11-03          Modifié le : 2027-01-02          Version : 1.1
 # =============================================================================
 """Logique de la station virtuelle, sans broker : règle de sécurité locale, verrou, commandes,
 publications (TD retenue, LWT, acquittements)."""
 import json
+from dataclasses import replace
 
 from fwsim.config import BUILTIN_STATIONS
 from fwsim.scenarios import SCENARIOS, scenario_for
@@ -110,6 +111,61 @@ def test_storm_scenario_reaches_red_then_recedes(cfg, fake_mqtt):
 def test_scenario_registry_strategy():
     assert set(SCENARIOS) == {"storm", "flash", "drizzle", "calm", "fault", "season"}
     assert scenario_for("fault").sensor_fault(120) and not scenario_for("storm").sensor_fault(120)
+
+
+def launch(st, name):
+    """Envoie la commande de scénario comme le middleware, et renvoie l'acquittement."""
+    st._on_cmd("t", json.dumps({"id": "s-1", "actuator": "scenario", "value": name}).encode())
+    return st.mqtt.last("/ack")[1]
+
+
+def test_scenario_command_restarts_the_rain_from_the_beginning(cfg, fake_mqtt):
+    info = replace(BUILTIN_STATIONS["wadi-01"], rain_lag_s=40)
+    st = VirtualStation(info, cfg, seed=1, mqtt_service=fake_mqtt)
+    for _ in range(2000):
+        st.step(0.5)
+    before = (st.sim_t, st.barrier, st.light, st.siren)
+    assert launch(st, "flash") == {"id": "s-1", "ok": True}
+    assert st.scenario.name == "flash" and st.scenario_t() == 0
+    assert (st.sim_t, st.barrier, st.light, st.siren) == before, "ni l'horloge ni les actionneurs ne changent"
+    starts = None
+    while starts is None and st.scenario_t() < 300:
+        st.step(0.5)
+        starts = st.scenario_t() if st.rain > 0 else None
+    assert starts == 20 + 40, "retard de pluie de la station gardé"
+    for _ in range(200):
+        st.step(0.5)
+    assert launch(st, "flash")["ok"] and st.scenario_t() == 0, "relancer le même scénario le recommence"
+
+
+def test_unknown_scenario_is_refused_and_changes_nothing(cfg, fake_mqtt):
+    st = make(cfg, fake_mqtt)
+    st.step(100)
+    current = st.scenario
+    assert launch(st, "tsunami") == {"id": "s-1", "ok": False, "detail": "scénario inconnu : tsunami"}
+    assert st.scenario is current and st.scenario_start == 0
+
+
+def test_flash_command_turns_upstream_red_in_about_three_minutes(cfg, fake_mqtt):
+    """Critère de la tâche AM2 : sans connexion SSH, même après une longue période calme."""
+    st = VirtualStation(BUILTIN_STATIONS["upstream-01"], cfg, seed=1, scenario=scenario_for("calm"), mqtt_service=fake_mqtt)
+    for _ in range(3600):
+        st.step(0.5)
+    launch(st, "flash")
+    while st.true_pct() < st.thresholds["redPct"] and st.scenario_t() < 600:
+        st.step(0.5)
+    assert 120 <= st.scenario_t() <= 210
+
+
+def test_fault_scenario_counts_from_the_command_and_can_be_left(cfg, fake_mqtt):
+    st = make(cfg, fake_mqtt)
+    st.step(500)
+    launch(st, "fault")
+    assert st.read_sensor().echo_ok > 0, "la panne commence 60 s après la commande"
+    st.step(61)
+    assert not st.read_sensor().sensor_ok
+    launch(st, "calm")
+    assert st.read_sensor().echo_ok > 0, "capteur rétabli"
 
 
 def test_season_repeats_zone_storms_with_a_fixed_site_response():

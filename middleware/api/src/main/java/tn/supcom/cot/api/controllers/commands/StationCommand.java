@@ -19,9 +19,9 @@ import tn.supcom.cot.api.entities.Station;
  * rapporté par la station la satisfait déjà (idempotence de l'automatisme).
  */
 public sealed interface StationCommand
-        permits BarrierCommand, LightCommand, SirenCommand, SamplingCommand {
+        permits BarrierCommand, LightCommand, SirenCommand, SamplingCommand, ScenarioCommand {
 
-    /** @return le nom de l'actionneur (barrier, light, siren, sampling) */
+    /** @return le nom de l'actionneur (barrier, light, siren, sampling ; scenario pour le simulateur) */
     String actuator();
 
     /** @return la valeur cible envoyée au firmware */
