@@ -331,6 +331,22 @@ paths:
       security: [{ bearer: [] }]
       summary: Republier la configuration retenue vers la station (ADMIN)
       responses: { '200': { description: OK } }
+  /simulation/scenario:
+    post:
+      tags: [Simulation]
+      security: [{ bearer: [] }]
+      summary: Lancer un scénario de pluie sur les stations simulées (ADMIN)
+      description: |
+        Ne vise que les stations en ligne dont le firmware commence par `sim-`, jamais les vraies. Le mode de pilotage ne
+        change pas : la barrière reste automatique. Les alertes et notifications produites sont celles d'une vraie crue.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [scenario], properties: { scenario: { type: string, enum: [calm, drizzle, storm, flash, fault, season] } } } } }
+      responses:
+        '202': { description: Commande publiée, content: { application/json: { schema: { type: object, properties: { scenario: { type: string, example: flash }, stations: { type: array, items: { type: string }, example: [upstream-01, wadi-01, underpass-01] } } } } } }
+        '400': { description: Scénario inconnu, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { description: Aucune station simulée joignable (simulateur ou broker arrêté), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /alerts:
     get:
       tags: [Alertes]

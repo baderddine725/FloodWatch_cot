@@ -45,6 +45,10 @@ Avec une pré-alerte, la passerelle envoie aussi `sampling=WATCH` à la station 
 
 Actionneurs et valeurs : `barrier` OPEN|CLOSE · `light` GREEN|ORANGE|RED|OFF · `siren` ON|OFF · `sampling` NORMAL|WATCH.
 
+**Simulateur uniquement** (firmware `sim-…` ≥ 1.4) : `scenario` calm|drizzle|storm|flash|fault|season change le scénario
+de pluie et le fait repartir du début. Envoyé par `POST /api/simulation/scenario` aux seules stations simulées ; un ESP32
+répond `ok=false` (« actionneur inconnu »). Au redémarrage, le simulateur reprend `SIM_SCENARIO`.
+
 Règles côté station (firmware et simulateur) :
 - capteur aveugle : feu orange ; aveugle et pluie ≥ `rainThreshold` pendant `degradedCloseSec` : fermeture de précaution sans sirène (`mode=DEGRADED`) ;
 - une lecture `suspect` sous l'orange ne compte pas pour rouvrir ;

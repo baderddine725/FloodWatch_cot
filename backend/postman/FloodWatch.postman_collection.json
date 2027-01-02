@@ -508,6 +508,43 @@
           ]
         },
         {
+          "name": "Opérateur ne peut pas lancer un scénario -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/simulation/scenario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulation",
+                "scenario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario\": \"flash\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Commande invalide -> 400",
           "request": {
             "method": "POST",
@@ -762,6 +799,82 @@
                 "exec": [
                   "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
                   "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scénario inconnu -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/simulation/scenario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulation",
+                "scenario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario\": \"tsunami\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relancer le scénario habituel (season)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/simulation/scenario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulation",
+                "scenario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario\": \"season\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 503 si le simulateur est arrêté",
+                  "pm.test(\"statut 202 ou 503\", () => pm.expect(pm.response.code).to.be.oneOf([202, 503]));",
+                  "if (pm.response.code === 202) pm.test(\"stations visées\", () => pm.expect(pm.response.json().stations).to.be.an(\"array\").that.is.not.empty);"
                 ]
               }
             }

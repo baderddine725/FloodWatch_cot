@@ -17,7 +17,7 @@ Node-RED), broker Cloud (TLS 1.3, comptes, ACL) et bibliothèque de prédiction.
 | Dossier | Contenu |
 |---|---|
 | [`firmware/`](firmware/) | ESP32 (PlatformIO / Arduino) : HC-SR04, pluie, servo barrière, LED feu, buzzer, LWT, règle de sécurité locale, **Thing Description** publiée |
-| [`backend/simulator/`](backend/simulator/) | stations virtuelles (Python, paquet `fwsim` en couches), TD W3C WoT, 64 tests pytest |
+| [`backend/simulator/`](backend/simulator/) | stations virtuelles (Python, paquet `fwsim` en couches), TD W3C WoT, 95 tests pytest |
 | [`backend/gateway/`](backend/gateway/) | Mosquitto local (comptes + ACL par station), flux Node-RED, registre `stations.json`, installation Raspberry Pi |
 | [`backend/deploy/mosquitto/`](backend/deploy/mosquitto/) | broker Cloud : TLS 1.3, ACL au moindre privilège, **un compte par passerelle** limité à ses stations, compte observateur |
 | [`backend/deploy/docker-compose.yml`](backend/deploy/docker-compose.yml) | services `mosquitto-local`, `node-red`, `simulator` (profil `iot`), `acl-test` (profil `test`), `firmware` (profil `tools`) |
@@ -118,7 +118,7 @@ docker compose ps                              # node-red, simulator : (healthy)
 | Quoi | Commande | Résultat |
 |---|---|---|
 | Prédiction (JUnit 5) | `cd prediction; .\mvnw.cmd verify` | 38 tests |
-| Simulateur + TD (pytest) | `cd backend/simulator; py -m venv .venv; .venv\Scripts\pip install -r requirements-dev.txt; .venv\Scripts\python -m pytest` | 64 tests |
+| Simulateur + TD (pytest) | `cd backend/simulator; py -m venv .venv; .venv\Scripts\pip install -r requirements-dev.txt; .venv\Scripts\python -m pytest` | 95 tests |
 | Comptes, ACL, TLS 1.3 | `cd backend/deploy; docker compose --profile test run --rm --build acl-test` | 32 cas (local, Cloud, compte dédié de la passerelle), dont refus d'une poignée de main TLS 1.2 (openssl) |
 | Firmware ESP32 | `cd backend/deploy; docker compose --profile tools run --rm firmware` | compilation PlatformIO |
 | Fonctions du flux Node-RED | `node --test backend/gateway/node-red/test/flows.test.mjs` | 11 tests (filtrage, aberrations, règle 85 %, file d'attente, chien de garde, santé) |
