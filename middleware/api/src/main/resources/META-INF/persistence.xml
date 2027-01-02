@@ -19,6 +19,7 @@
         <class>tn.supcom.cot.api.entities.AssistantLog</class>
         <class>tn.supcom.cot.api.entities.PredictionRecord</class>
         <class>tn.supcom.cot.api.entities.SensorDiagnostic</class>
+        <class>tn.supcom.cot.api.entities.Bulletin</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <!-- Schéma créé / mis à jour automatiquement (prototype) -->

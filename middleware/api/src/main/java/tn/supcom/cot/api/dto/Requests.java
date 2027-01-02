@@ -53,4 +53,8 @@ public final class Requests {
 
     public record PushTest(String title, String body) {
     }
+
+    /** Textes corrigés d'un brouillon de bulletin ; un texte absent reste inchangé. */
+    public record BulletinTexts(String textFr, String textAr) {
+    }
 }

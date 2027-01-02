@@ -150,6 +150,17 @@ components:
         levelPct: { type: number }
         rain: { type: number }
         alertLevel: { type: string }
+    Bulletin:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        textFr: { type: string, maxLength: 2000 }
+        textAr: { type: string, maxLength: 2000 }
+        status: { type: string, enum: [DRAFT, PUBLISHED] }
+        author: { type: string, description: absent de la liste publique }
+        createdAt: { type: string, format: date-time, description: absent de la liste publique }
+        publishedAt: { type: string, format: date-time }
+        publishedBy: { type: string, description: absent de la liste publique }
     Alert:
       type: object
       properties:
@@ -394,6 +405,36 @@ paths:
       summary: Acquitter une alerte (OPERATOR)
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Alert' } } } } }
+  /bulletins:
+    get:
+      tags: [Bulletins]
+      summary: Bulletins publiés (public), du plus récent au plus ancien
+      description: "`status=all` ajoute les brouillons et les auteurs ; réservé aux rôles OPERATOR et ADMIN."
+      parameters: [{ name: status, in: query, schema: { type: string, enum: [all] } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Bulletin' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Bulletins]
+      security: [{ bearer: [] }]
+      summary: Préparer un brouillon d'après l'état des stations (OPERATOR, ADMIN ; sans corps)
+      responses: { '201': { description: Brouillon créé, content: { application/json: { schema: { $ref: '#/components/schemas/Bulletin' } } } }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /bulletins/{id}:
+    put:
+      tags: [Bulletins]
+      security: [{ bearer: [] }]
+      summary: Corriger un brouillon (OPERATOR, ADMIN) ; un texte absent reste inchangé
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { textFr: { type: string, maxLength: 2000 }, textAr: { type: string, maxLength: 2000 } } } } } }
+      responses: { '200': { description: Brouillon corrigé, content: { application/json: { schema: { $ref: '#/components/schemas/Bulletin' } } } }, '400': { description: Texte trop long ou absent }, '404': { description: Bulletin inconnu }, '409': { description: Bulletin déjà publié } }
+  /bulletins/{id}/publish:
+    post:
+      tags: [Bulletins]
+      security: [{ bearer: [] }]
+      summary: Publier un brouillon relu (OPERATOR, ADMIN) ; définitif
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Bulletin publié, content: { application/json: { schema: { $ref: '#/components/schemas/Bulletin' } } } }, '400': { description: Texte français ou arabe manquant }, '404': { description: Bulletin inconnu }, '409': { description: Bulletin déjà publié } }
   /kpi:
     get:
       tags: [KPI]

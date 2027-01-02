@@ -82,7 +82,8 @@ de 8 s dépassé, limite d'appels ou texte refusé : `FallbackText` rédige l'ex
 `commands` (audit et acquittement), `identities`, `push_subscriptions`, `citizen_preferences`, `app_settings` (clés VAPID),
 `prediction_records` (ce que le modèle annonçait, puis ce qui a été mesuré) et `sensor_diagnostics`
 (chaque lecture du capteur avec son verdict, y compris celles que la passerelle écarte) — voir
-[`ml-architecture.md`](ml-architecture.md).
+[`ml-architecture.md`](ml-architecture.md). `bulletins` : textes français et arabe, brouillon puis publication
+par un opérateur, définitive.
 Schéma créé/mis à jour par Hibernate 7 (`hbm2ddl=update`). Identifiants UUIDv7, verrouillage optimiste
 (`@Version`) exposé en ETag (`If-Match` / `If-None-Match`).
 

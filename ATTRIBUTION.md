@@ -37,6 +37,7 @@ Cochez l'option qui correspond à votre réalité et détaillez le périmètre.
 | PWA — compte citoyen, synchronisation des favoris, page Simulation, panneau d'explication, bulletins FR/AR, mode démonstration et tests associés (30/12/2026) | Claude (Claude Code) | Code, textes (dont l'arabe, à faire relire), tests et documentation générés par l'IA à partir des tâches AH1 à AH6 ; relecture par Ahmed Kamoun à faire |
 | Préférences du compte citoyen — API, table et tests associés (AM4, 02/01/2027) | Claude (Claude Code) | Code, tests, OpenAPI et collection Postman générés par l'IA à partir de la tâche AM4 ; relecture par Amine Ksontini à faire |
 | Scripts Bash (gen-certs.sh, Docker Compose) | ChatGPT | Génération d'un squelette d'invocation openssl pour mTLS |
+| Bulletins en français et en arabe — API, rédaction du brouillon, table et tests associés (AM5, 02/01/2027) | Claude (Claude Code) | Code, textes (dont l'arabe, à faire relire), tests, OpenAPI et collection Postman générés par l'IA à partir de la tâche AM5 ; relecture par Amine Ksontini à faire |
 
 ---
 
